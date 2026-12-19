@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cabin Service Live Demo — WebRTC edition</title>
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, system-ui, sans-serif; margin: 0; padding: 16px; max-width: 1060px; margin-inline: auto; }
+  h1 { font-size: 1.35rem; margin: 0 0 4px; }
+  .sub { opacity: .75; margin: 0 0 14px; font-size: .92rem; }
+  .card { border: 1px solid rgba(128,128,128,.35); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+  .code { font-size: 2.4rem; font-weight: 700; letter-spacing: .35rem; font-variant-numeric: tabular-nums; }
+  input[type=text] { font-size: 1.05rem; padding: 10px; border-radius: 8px; border: 1px solid rgba(128,128,128,.5); width: 100%; }
+  input.codein { font-size: 1.5rem; letter-spacing: .3rem; text-align: center; }
+  button { font-size: 1rem; padding: 10px 16px; border-radius: 8px; border: 1px solid rgba(128,128,128,.5); background: ButtonFace; cursor: pointer; }
+  button.primary { font-weight: 600; }
+  button:disabled { opacity: .45; cursor: default; }
+  .row { display: flex; gap: 14px; flex-wrap: wrap; }
+  .row > * { flex: 1 1 300px; }
+  .pill { display: inline-block; padding: 3px 10px; border-radius: 999px; border: 1px solid rgba(128,128,128,.5); font-size: .85rem; margin-right: 6px; margin-bottom: 4px; }
+  .pill.on { border-color: #2e9e5b; color: #2e9e5b; font-weight: 600; }
+  .pill.rtc { border-color: #3b82f6; color: #3b82f6; font-weight: 600; }
+  .cabin { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; max-width: 470px; }
+  .seat { aspect-ratio: 1.15; border-radius: 9px; border: 1.5px solid rgba(128,128,128,.55); display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; padding: 3px; text-align: center; background: transparent; }
+  .seat .no { font-weight: 700; font-size: .95rem; }
+  .seat .nm { font-size: .62rem; line-height: 1.15; overflow: hidden; max-height: 2.3em; }
+  .seat.occ { border-color: #3b82f6; }
+  .seat.ordered { background: rgba(59,130,246,.16); }
+  .seat.served { background: rgba(46,158,91,.22); border-color: #2e9e5b; }
+  .seat.allergy { box-shadow: inset 0 0 0 2px #d33; }
+  .aisle { display: flex; align-items: center; justify-content: center; opacity: .4; font-size: .7rem; }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  td, th { text-align: left; padding: 5px 4px; border-bottom: 1px solid rgba(128,128,128,.25); }
+  #log { font-family: ui-monospace, monospace; font-size: .78rem; max-height: 170px; overflow-y: auto; white-space: pre-wrap; }
+  dialog { border-radius: 14px; border: 1px solid rgba(128,128,128,.5); padding: 18px; width: min(420px, 92vw); }
+  dialog::backdrop { background: rgba(0,0,0,.45); }
+  dialog label { display: block; font-size: .85rem; margin: 10px 0 4px; opacity: .85; }
+  dialog select { width: 100%; font-size: 1rem; padding: 9px; border-radius: 8px; }
+  dialog .btns { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+  .err { color: #d33; min-height: 1.2em; font-size: .9rem; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<h1>Cabin Service Live Demo — WebRTC edition</h1>
+<p class="sub">The server only does the <strong>introductions</strong> (signalling): it matches the join code and passes the WebRTC handshake between devices. After pairing, passenger data travels <strong>directly between devices over WebRTC</strong> — pair on the ground with Wi-Fi/data, and sync keeps working in flight with no internet, as long as both devices stay on the same local network. If a direct channel can't open, the demo falls back to relaying via the server and the status below says so.</p>
+
+<div class="card" id="pairCard">
+  <div class="row">
+    <div>
+      <strong>Host a session</strong>
+      <p style="margin:.4em 0">This device becomes the host. A join code appears here.</p>
+      <button class="primary" id="hostBtn">Start as Host</button>
+      <div id="hostCode" class="hidden" style="margin-top:10px">
+        <div style="font-size:.85rem; opacity:.75">Tell the other device this code:</div>
+        <div class="code" id="codeText">------</div>
+      </div>
+    </div>
+    <div>
+      <strong>Join a session</strong>
+      <p style="margin:.4em 0">Type the 6-digit code shown on the host device.</p>
+      <input class="codein" id="joinCode" inputmode="numeric" autocomplete="off" placeholder="000 000" maxlength="7">
+      <div style="height:8px"></div>
+      <button class="primary" id="joinBtn">Join</button>
+      <div class="err" id="joinErr"></div>
+    </div>
+  </div>
+  <div style="margin-top:12px">
+    <span class="pill" id="connPill">Not connected</span>
+    <span class="pill" id="rolePill">No session</span>
+    <span class="pill" id="transportPill">Transport: —</span>
+    <span class="pill" id="membersPill">Devices: —</span>
+  </div>
+</div>
+
+<div class="row">
+  <div class="card">
+    <strong>Business Class — seat map</strong>
+    <span style="float:right"><button id="manifestBtn" disabled>Load sample manifest</button> <button id="clearBtn" disabled>Clear all</button></span>
+    <div style="height:10px"></div>
+    <div class="cabin" id="cabin"></div>
+    <p style="font-size:.82rem; opacity:.75; margin-bottom:0">Tap a seat to add or edit the passenger in a pop-up. Blue = has an order · Green = served · Red outline = allergy flag.</p>
+  </div>
+  <div>
+    <div class="card">
+      <strong>Galley prep list</strong>
+      <table><thead><tr><th>Seat</th><th>Passenger</th><th>Meal</th><th>Drink</th><th></th></tr></thead><tbody id="galley"></tbody></table>
+      <p id="galleyEmpty" style="opacity:.6; font-size:.9rem">No orders yet.</p>
+    </div>
+    <div class="card">
+      <strong>Sync log</strong>
+      <div id="log"></div>
+    </div>
+  </div>
+</div>
+
+<dialog id="dlg">
+  <form method="dialog">
+    <strong id="dlgTitle" style="font-size:1.1rem">Seat</strong>
+    <label>Passenger name (as printed on the manifest)</label>
+    <input type="text" id="fName" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. TAN, Mei Ling">
+    <label>Meal</label>
+    <select id="fMeal"><option value="">—</option><option>Beef rendang</option><option>Grilled salmon</option><option>Chicken rice</option><option>Vegetarian pasta</option><option>No meal</option></select>
+    <label>Drink</label>
+    <select id="fDrink"><option value="">—</option><option>Champagne</option><option>Red wine</option><option>White wine</option><option>Orange juice</option><option>Sparkling water</option><option>Teh tarik</option><option>Coffee</option></select>
+    <label>Galley note</label>
+    <input type="text" id="fNote" autocomplete="off" placeholder="Optional">
+    <label style="display:flex; gap:8px; align-items:center; margin-top:12px"><input type="checkbox" id="fAllergy" style="width:18px;height:18px"> Allergy / special attention flag</label>
+    <div class="btns">
+      <button type="button" class="primary" id="saveBtn">Save &amp; sync</button>
+      <button type="button" id="servedBtn">Mark served</button>
+      <button type="button" id="clearSeatBtn">Clear seat</button>
+      <button type="button" id="cancelBtn">Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+(function () {
+  'use strict';
+  var ROWS = [1,2,3,4,5,6], COLS = ['A','B','C','K'];
+  var clientId = 'c' + Math.random().toString(36).slice(2, 10);
+  var deviceName = /iphone|ipad/i.test(navigator.userAgent) ? 'iPhone/iPad' : (/mac/i.test(navigator.userAgent) ? 'Mac' : 'Device');
+  var RTC_CONFIG = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+  var code = null, es = null, isHost = false, hostId = null, joined = false;
+  var seats = {};
+  var currentSeat = null;
+  var peers = {};        // peerId -> {pc, dc, iceQueue:[], remoteSet:bool}
+  var seenOps = {};      // op uid -> true (dedupe across transports)
+
+  var $ = function (id) { return document.getElementById(id); };
+  var cabin = $('cabin'), galley = $('galley'), logEl = $('log');
+
+  function log(msg) {
+    var t = new Date().toLocaleTimeString();
+    logEl.textContent += '[' + t + '] ' + msg + '\n';
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+  function seatList() { var out = []; ROWS.forEach(function (r) { COLS.forEach(function (c) { out.push(r + c); }); }); return out; }
+
+  // ---------- rendering ----------
+  function buildMap() {
+    cabin.innerHTML = '';
+    ROWS.forEach(function (r) {
+      ['A', null, 'B', 'C', null, 'K'].forEach(function (c) {
+        if (c === null) { var a = document.createElement('div'); a.className = 'aisle'; a.textContent = '·'; cabin.appendChild(a); return; }
+        var no = r + c, d = seats[no];
+        var b = document.createElement('button');
+        b.className = 'seat' + (d && d.name ? ' occ' : '') + (d && d.served ? ' served' : (d && (d.meal || d.drink) ? ' ordered' : '')) + (d && d.allergy ? ' allergy' : '');
+        b.innerHTML = '<span class="no">' + no + '</span>' + (d && d.name ? '<span class="nm">' + escapeHtml(d.name.split(',')[0]) + '</span>' : '');
+        b.addEventListener('click', function () { openSeat(no); });
+        cabin.appendChild(b);
+      });
+    });
+    renderGalley();
+  }
+  function escapeHtml(s) { return String(s).replace(/[&<>"']/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]; }); }
+  function renderGalley() {
+    var rows = seatList().filter(function (s) { var d = seats[s]; return d && (d.meal || d.drink); });
+    galley.innerHTML = rows.map(function (s) {
+      var d = seats[s];
+      return '<tr><td><strong>' + s + '</strong></td><td>' + escapeHtml(d.name || '') + (d.allergy ? ' ⚠️' : '') + '</td><td>' + escapeHtml(d.meal || '—') + '</td><td>' + escapeHtml(d.drink || '—') + '</td><td>' + (d.served ? '✅ served' : '') + '</td></tr>';
+    }).join('');
+    $('galleyEmpty').style.display = rows.length ? 'none' : '';
+  }
+
+  // ---------- ops ----------
+  function applyOp(op, silent) {
+    if (op.uid) { if (seenOps[op.uid]) return; seenOps[op.uid] = true; }
+    if (op.kind === 'seat') { if (op.data) seats[op.seat] = op.data; else delete seats[op.seat]; }
+    if (op.kind === 'clear') { seats = {}; }
+    if (op.kind === 'manifest') { seats = op.seats; }
+    if (op.kind === 'state') { seats = op.seats; }
+    buildMap();
+    if (!silent) log((op.from === clientId ? 'You' : op.fromName || 'Other device') + ': ' + op.desc);
+  }
+  function dcOpen(peer) { return peer && peer.dc && peer.dc.readyState === 'open'; }
+  function anyRtc() { for (var k in peers) if (dcOpen(peers[k])) return true; return false; }
+  function updateTransport() {
+    var pill = $('transportPill');
+    if (anyRtc()) { pill.textContent = 'Transport: WebRTC (direct)'; pill.className = 'pill rtc'; }
+    else if (joined) { pill.textContent = 'Transport: server relay (fallback)'; pill.className = 'pill'; }
+  }
+  function sendViaServer(op) {
+    if (!code) return;
+    fetch('/api/session/' + code + '/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ from: clientId, op: op }) }).catch(function () {});
+  }
+  function distribute(op, exceptPeerId) {
+    // Host fans out to every joiner; joiners send to the host only.
+    var sentRtc = false;
+    for (var pid in peers) {
+      if (pid === exceptPeerId) continue;
+      if (!isHost && pid !== hostId) continue;
+      if (dcOpen(peers[pid])) { try { peers[pid].dc.send(JSON.stringify({ type: 'op', op: op })); sentRtc = true; } catch (e) {} }
+    }
+    if (!sentRtc) sendViaServer(op);
+  }
+  function sendOp(op) {
+    op.uid = 'op' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    op.from = clientId; op.fromName = deviceName;
+    applyOp(op);
+    distribute(op, null);
+  }
+
+  // ---------- signalling ----------
+  function sendSignal(to, data) {
+    if (!code) return;
+    fetch('/api/session/' + code + '/signal', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ from: clientId, to: to, data: data }) }).catch(function () {});
+  }
+  function makePeer(peerId) {
+    var pc = new RTCPeerConnection(RTC_CONFIG);
+    var peer = { pc: pc, dc: null, iceQueue: [], remoteSet: false };
+    peers[peerId] = peer;
+    pc.onicecandidate = function (ev) { if (ev.candidate) sendSignal(peerId, { kind: 'ice', candidate: ev.candidate }); };
+    pc.onconnectionstatechange = function () {
+      log('WebRTC to ' + peerId.slice(0, 6) + ': ' + pc.connectionState);
+      if (pc.connectionState === 'failed' || pc.connectionState === 'closed') updateTransport();
+    };
+    pc.ondatachannel = function (ev) { attachDc(peerId, ev.channel); };
+    return peer;
+  }
+  function attachDc(peerId, dc) {
+    var peer = peers[peerId]; if (!peer) return;
+    peer.dc = dc;
+    dc.onopen = function () {
+      log('WebRTC data channel open with ' + peerId.slice(0, 6) + ' — direct sync live.');
+      updateTransport();
+      if (!isHost && peerId === hostId) dc.send(JSON.stringify({ type: 'sync-request' }));
+    };
+    dc.onclose = function () { updateTransport(); };
+    dc.onmessage = function (ev) {
+      var msg; try { msg = JSON.parse(ev.data); } catch (e) { return; }
+      if (msg.type === 'op') {
+        applyOp(msg.op);
+        if (isHost) distribute(msg.op, peerId); // fan out to other joiners
+      }
+      if (msg.type === 'sync-request' && isHost) {
+        dc.send(JSON.stringify({ type: 'op', op: { kind: 'state', seats: seats, from: clientId, fromName: deviceName, desc: 'full state sync', uid: 'state' + Date.now() } }));
+      }
+    };
+  }
+  function startOffer(peerId) {
+    var peer = makePeer(peerId);
+    var dc = peer.pc.createDataChannel('sync');
+    attachDc(peerId, dc);
+    peer.pc.createOffer().then(function (offer) { return peer.pc.setLocalDescription(offer); }).then(function () {
+      sendSignal(peerId, { kind: 'offer', sdp: peer.pc.localDescription });
+    }).catch(function (e) { log('Offer failed: ' + e.message); });
+  }
+  function handleSignal(from, data) {
+    var peer = peers[from];
+    if (data.kind === 'offer') {
+      if (!peer) peer = makePeer(from);
+      peer.pc.setRemoteDescription(new RTCSessionDescription(data.sdp)).then(function () {
+        peer.remoteSet = true; flushIce(peer);
+        return peer.pc.createAnswer();
+      }).then(function (ans) { return peer.pc.setLocalDescription(ans); }).then(function () {
+        sendSignal(from, { kind: 'answer', sdp: peer.pc.localDescription });
+      }).catch(function (e) { log('Answer failed: ' + e.message); });
+    }
+    if (data.kind === 'answer' && peer) {
+      peer.pc.setRemoteDescription(new RTCSessionDescription(data.sdp)).then(function () {
+        peer.remoteSet = true; flushIce(peer);
+      }).catch(function (e) { log('Set answer failed: ' + e.message); });
+    }
+    if (data.kind === 'ice' && peer) {
+      if (peer.remoteSet) peer.pc.addIceCandidate(new RTCIceCandidate(data.candidate)).catch(function () {});
+      else peer.iceQueue.push(data.candidate);
+    }
+  }
+  function flushIce(peer) { peer.iceQueue.forEach(function (c) { peer.pc.addIceCandidate(new RTCIceCandidate(c)).catch(function () {}); }); peer.iceQueue = []; }
+
+  // ---------- session connect ----------
+  function connect(codeVal, role) {
+    code = codeVal; isHost = role === 'host';
+    fetch('/api/session/' + code + '/join', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ clientId: clientId, name: deviceName, role: isHost ? 'host' : 'crew' }) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'Join failed'); return j; }); })
+      .then(function (j) {
+        hostId = j.hostId; joined = true;
+        es = new EventSource('/api/session/' + code + '/events?clientId=' + clientId);
+        es.onmessage = function (ev) {
+          var msg = JSON.parse(ev.data);
+          if (msg.type === 'signal') handleSignal(msg.from, msg.data);
+          if (msg.type === 'op') applyOp(msg.op); // fallback relay path
+          if (msg.type === 'presence' || msg.type === 'hello') {
+            if (msg.hostId) hostId = msg.hostId;
+            $('membersPill').textContent = 'Devices: ' + (msg.members || []).join(', ');
+          }
+        };
+        es.onerror = function () { log('Signalling channel hiccup — retrying automatically…'); };
+        $('connPill').textContent = 'In session ' + code; $('connPill').className = 'pill on';
+        $('rolePill').textContent = isHost ? 'Host' : 'Crew';
+        $('manifestBtn').disabled = false; $('clearBtn').disabled = false;
+        $('hostBtn').disabled = true; $('joinBtn').disabled = true;
+        updateTransport();
+        log('Joined session ' + code + ' as ' + (isHost ? 'Host' : 'Crew') + '.');
+        if (!isHost) {
+          if (hostId) { log('Pairing with host over WebRTC…'); startOffer(hostId); }
+          else log('Waiting for the host to appear…');
+        }
+      })
+      .catch(function (e) { $('joinErr').textContent = e.message; log('Error: ' + e.message); });
+  }
+
+  $('hostBtn').addEventListener('click', function () {
+    fetch('/api/session', { method: 'POST' }).then(function (r) { return r.json(); }).then(function (j) {
+      $('codeText').textContent = j.code.replace(/(\d{3})(\d{3})/, '$1 $2');
+      $('hostCode').classList.remove('hidden');
+      connect(j.code, 'host');
+    });
+  });
+  $('joinBtn').addEventListener('click', function () {
+    var c = $('joinCode').value.replace(/\D/g, '');
+    if (c.length !== 6) { $('joinErr').textContent = 'Enter the 6-digit code.'; return; }
+    $('joinErr').textContent = '';
+    connect(c, 'crew');
+  });
+
+  // ---------- seat dialog ----------
+  var dlg = $('dlg');
+  function openSeat(no) {
+    currentSeat = no;
+    var d = seats[no] || {};
+    $('dlgTitle').textContent = 'Seat ' + no + (d.name ? ' — ' + d.name : '');
+    $('fName').value = d.name || ''; $('fMeal').value = d.meal || ''; $('fDrink').value = d.drink || '';
+    $('fNote').value = d.note || ''; $('fAllergy').checked = !!d.allergy;
+    dlg.showModal();
+    setTimeout(function () { $('fName').focus(); }, 50);
+  }
+  function collect(served) {
+    var prev = seats[currentSeat] || {};
+    return { name: $('fName').value.trim().toUpperCase(), meal: $('fMeal').value, drink: $('fDrink').value, note: $('fNote').value.trim(), allergy: $('fAllergy').checked, served: served !== undefined ? served : !!prev.served };
+  }
+  $('saveBtn').addEventListener('click', function () {
+    var d = collect();
+    sendOp({ kind: 'seat', seat: currentSeat, data: d.name || d.meal || d.drink ? d : null, desc: 'saved ' + currentSeat + (d.name ? ' (' + d.name + ')' : '') });
+    dlg.close();
+  });
+  $('servedBtn').addEventListener('click', function () {
+    var d = collect(true);
+    sendOp({ kind: 'seat', seat: currentSeat, data: d, desc: 'marked ' + currentSeat + ' served' });
+    dlg.close();
+  });
+  $('clearSeatBtn').addEventListener('click', function () {
+    sendOp({ kind: 'seat', seat: currentSeat, data: null, desc: 'cleared ' + currentSeat });
+    dlg.close();
+  });
+  $('cancelBtn').addEventListener('click', function () { dlg.close(); });
+
+  $('manifestBtn').addEventListener('click', function () {
+    var sample = {
+      '1A': { name: 'TAN, MEI LING', meal: 'Grilled salmon', drink: 'White wine', note: '', allergy: false, served: false },
+      '1K': { name: 'SMITH, SARAH', meal: 'Beef rendang', drink: 'Champagne', note: '', allergy: false, served: false },
+      '2A': { name: 'AHMAD, RIZAL', meal: 'Chicken rice', drink: 'Orange juice', note: 'No nuts anywhere near this seat', allergy: true, served: false },
+      '3C': { name: 'KUMAR, PRIYA', meal: 'Vegetarian pasta', drink: 'Sparkling water', note: '', allergy: false, served: false },
+      '4B': { name: 'WONG, DAVID', meal: 'Beef rendang', drink: 'Red wine', note: '', allergy: false, served: false },
+      '5K': { name: 'LEE, JI WOO', meal: 'Grilled salmon', drink: 'Teh tarik', note: '', allergy: false, served: false }
+    };
+    sendOp({ kind: 'manifest', seats: sample, desc: 'loaded sample manifest (6 pax)' });
+  });
+  $('clearBtn').addEventListener('click', function () { sendOp({ kind: 'clear', desc: 'cleared all seats' }); });
+
+  buildMap();
+  log('Page loaded on ' + deviceName + '. Host or join a session to begin.');
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+{"description":"Cabin crew offline service demo — WebRTC edition. Server does signalling only (6-digit join codes); passenger and order data syncs directly between devices over WebRTC data channels.","engines":{"node":">=18"},"license":"UNLICENSED","main":"server.js","name":"cabin-service-live-demo","private":true,"scripts":{"start":"node server.js"},"version":"1.0.0"}
