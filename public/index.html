@@ -516,9 +516,7 @@
     position: sticky;
     top: 0;
     z-index: 4;
-    background: rgba(247, 248, 250, 0.94);
-    -webkit-backdrop-filter: blur(8px);
-    backdrop-filter: blur(8px);
+    background: var(--cx-fuselage);
     display: grid;
     gap: 5px;
     text-align: center;
@@ -3482,8 +3480,14 @@
   }
 
   var touchStartY = 0;
+  var touchScroller = null;
   document.addEventListener('touchstart', function (e) {
-    if (e.touches && e.touches.length === 1) touchStartY = e.touches[0].clientY;
+    if (e.touches && e.touches.length === 1) {
+      touchStartY = e.touches[0].clientY;
+      touchScroller = e.target && e.target.closest ? e.target.closest('.map-scroll, .order-scroll, dialog[open]') : null;
+    } else {
+      touchScroller = null;
+    }
   }, { passive: true });
   document.addEventListener('touchmove', function (e) {
     if (!e.touches || e.touches.length !== 1) return;
@@ -3491,6 +3495,11 @@
     var openModal = document.querySelector('dialog[open]');
     if (openModal) {
       if (openModal.scrollTop <= 0 && dy > 0 && e.cancelable) e.preventDefault();
+      return;
+    }
+    // Allow normal scrolling inside iPad dual-pane containers (.map-scroll / .order-scroll)
+    if (touchScroller && touchScroller.scrollHeight > touchScroller.clientHeight + 1) {
+      if (touchScroller.scrollTop <= 0 && dy > 0 && e.cancelable) e.preventDefault();
       return;
     }
     if (window.scrollY <= 0 && dy > 0 && e.cancelable) e.preventDefault();
