@@ -11,7 +11,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/favicon.png" type="image/png" sizes="64x64">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
-<title>Cabin service seat chart</title>
+<title>Cabin Service Seat Chart</title>
 <style>
   :root {
     color-scheme: light;
@@ -450,15 +450,15 @@
   }
 
   /* Compact density for 6-abreast (2-2-2) and 7-abreast (2-3-2) regional cabins on iPad */
-  .layout-2-2-2 .suite, .layout-2-3-2 .suite {
+  .lopa-row.layout-2-2-2 .suite, .lopa-row.layout-2-3-2 .suite {
     min-height: 70px;
     padding: 6px 5px 5px;
     border-radius: 9px;
   }
-  .layout-2-3-2 .suite .no { font-size: .74rem; }
-  .layout-2-3-2 .suite .nm, .layout-2-3-2 .suite .order-line { font-size: .56rem; }
-  .layout-2-3-2 .lopa-row, .layout-2-3-2 .col-headers { gap: 3px; }
-  .layout-2-2-2 .lopa-row, .layout-2-2-2 .col-headers { gap: 4px; }
+  .lopa-row.layout-2-3-2 .suite .no { font-size: .74rem; }
+  .lopa-row.layout-2-3-2 .suite .nm, .lopa-row.layout-2-3-2 .suite .order-line { font-size: .56rem; }
+  .lopa-row.layout-2-3-2, .col-headers.layout-2-3-2 { gap: 3px; }
+  .lopa-row.layout-2-2-2, .col-headers.layout-2-2-2, .sub-col-headers.layout-2-2-2 { gap: 4px; }
 
   .card-head {
     display: flex;
@@ -534,10 +534,29 @@
     align-items: stretch;
     margin-bottom: 6px;
   }
-  .layout-1-2-1 .col-headers, .layout-1-2-1 .lopa-row { grid-template-columns: 1fr 24px 1fr 12px 1fr 24px 1fr; }
-  .layout-2-2-2 .col-headers, .layout-2-2-2 .lopa-row { grid-template-columns: 1fr 1fr 20px 1fr 10px 1fr 20px 1fr 1fr; }
-  .layout-2-3-2 .col-headers, .layout-2-3-2 .lopa-row { grid-template-columns: 1fr 1fr 20px 1fr 1fr 1fr 20px 1fr 1fr; }
-  .layout-2-2 .col-headers, .layout-2-2 .lopa-row { grid-template-columns: 1fr 1fr 28px 1fr 1fr; }
+  .layout-1-2-1 .col-headers, .layout-1-2-1 .lopa-row,
+  .col-headers.layout-1-2-1, .lopa-row.layout-1-2-1 { grid-template-columns: 1fr 24px 1fr 12px 1fr 24px 1fr; }
+  .layout-2-2-2 .col-headers, .layout-2-2-2 .lopa-row,
+  .col-headers.layout-2-2-2, .lopa-row.layout-2-2-2 { grid-template-columns: 1fr 1fr 20px 1fr 10px 1fr 20px 1fr 1fr; }
+  .layout-2-3-2 .col-headers, .layout-2-3-2 .lopa-row,
+  .col-headers.layout-2-3-2, .lopa-row.layout-2-3-2 { grid-template-columns: 1fr 1fr 20px 1fr 1fr 1fr 20px 1fr 1fr; }
+  .layout-2-2 .col-headers, .layout-2-2 .lopa-row,
+  .col-headers.layout-2-2, .lopa-row.layout-2-2 { grid-template-columns: 1fr 1fr 28px 1fr 1fr; }
+
+  .sub-col-headers {
+    display: grid;
+    gap: 5px;
+    text-align: center;
+    font-size: .7rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    color: var(--cx-muted);
+    padding: 3px 0 4px;
+    margin: 4px 0 6px;
+    border-bottom: 0.5px dashed var(--cx-border);
+  }
+  .sub-col-headers.layout-1-2-1 { grid-template-columns: 1fr 24px 1fr 12px 1fr 24px 1fr; }
+  .sub-col-headers.layout-2-2-2 { grid-template-columns: 1fr 1fr 20px 1fr 10px 1fr 20px 1fr 1fr; }
 
   .center-divider {
     display: flex;
@@ -553,20 +572,9 @@
     background: linear-gradient(180deg, transparent 0%, rgba(193, 180, 154, 0.78) 22%, rgba(193, 180, 154, 0.78) 78%, transparent 100%);
   }
 
-  .suite-gap {
-    border: 1px dashed var(--cx-border);
-    background: var(--cx-sand-tint);
-    border-radius: 9px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: .64rem;
-    font-weight: 600;
-    letter-spacing: .04em;
-    color: var(--cx-muted);
-    text-transform: uppercase;
-    padding: 4px;
-    text-align: center;
+  .suite-empty {
+    min-height: 1px;
+    pointer-events: none;
   }
   .bulkhead-bar {
     display: flex;
@@ -1373,7 +1381,7 @@
     <div class="brand">
       <img class="wing-mark" src="/logo.png" alt="Cathay Pacific logo">
       <div>
-        <div class="brand-title">Cabin service seat chart</div>
+        <div class="brand-title">Cabin Service Seat Chart</div>
         <div class="brand-sub" id="aircraftSub">77J · B777-300ER · 45J (1-2-1)</div>
       </div>
     </div>
@@ -1442,32 +1450,9 @@
 
       <div class="map-scroll" id="mapScroll">
         <div class="fuselage" id="fuselageBox">
-        <div class="col-headers" id="colHeaders" aria-hidden="true">
-          <span>A</span><span></span><span>D</span><span>G</span><span></span><span>K</span>
+          <div class="col-headers" id="colHeaders" aria-hidden="true"></div>
+          <div id="cabinStack"></div>
         </div>
-        <div id="cabinStack">
-          <div id="fwdSection">
-            <div class="bulkhead-bar" id="fwdGalleyBar">
-              <span class="door-badge">1L</span>
-              <span>Galley</span>
-              <span class="door-badge">1R</span>
-            </div>
-            <div class="zone-label" id="fwdZoneLabel">Forward Cabin · 11–18</div>
-            <div id="fwdGrid"></div>
-          </div>
-
-          <div class="bulkhead-bar" id="midGalleyBar">
-            <span class="door-badge">2L</span>
-            <span>Mid Galley</span>
-            <span class="door-badge">2R</span>
-          </div>
-
-          <div id="aftSection">
-            <div class="zone-label" id="aftZoneLabel">Aft Cabin · 19–23</div>
-            <div id="aftGrid"></div>
-          </div>
-        </div>
-      </div>
 
         <div class="legend">
           <span><i class="swatch"></i> Open</span>
@@ -1689,7 +1674,7 @@
 (function () {
   'use strict';
 
-  // Official Cathay Pacific Active Fleet Business Class LOPAs (10 Configurations)
+  // Official Cathay Pacific Active Fleet Business Class LOPAs (14 Verified Configurations)
   function makeRows(nums, cols, extras) {
     var ex = extras || {};
     return nums.map(function (n) {
@@ -1699,6 +1684,13 @@
     });
   }
 
+  var FLEET_GROUPS = [
+    { label: 'Boeing 777', codes: ['77J', '77A', '77K', '77P'] },
+    { label: 'Airbus A350', codes: ['35G', '35J'] },
+    { label: 'Airbus A330', codes: ['33K', '33E', '33J', '33A', '33B', '33P'] },
+    { label: 'Airbus A321neo', codes: ['32Q', '32P'] }
+  ];
+
   var FLEET_LOPAS = {
     '77J': {
       code: '77J',
@@ -1707,13 +1699,20 @@
       cols: ['A', 'D', 'G', 'K'],
       leftCols: ['A', 'D'],
       rightCols: ['G', 'K'],
-      fwdLabel: 'Forward Cabin · 11–18',
-      aftLabel: 'Aft Cabin · 19–23',
-      afterCabin: 'Premium Economy',
-      fwdRows: makeRows([11, 12, 14, 15, 16, 17], ['A', 'D', 'G', 'K']).concat([
-        { row: 18, cols: [null, null, null, 'K'], facility: 'Lavatories & Galley' }
-      ]),
-      aftRows: makeRows([19, 20, 21, 22, 23], ['A', 'D', 'G', 'K'], { 19: { bassinet: ['19D', '19G'] } })
+      frontBar: { doors: ['1L', '1R'], label: 'Galley' },
+      sections: [
+        {
+          label: 'Forward Cabin · 11–18',
+          rows: makeRows([11, 12, 14, 15, 16, 17], ['A', 'D', 'G', 'K']).concat([
+            { row: 18, cols: [null, null, null, 'K'], facility: 'Lavatories & Galley' }
+          ]),
+          barAfter: { doors: ['2L', '2R'], label: 'Mid Galley' }
+        },
+        {
+          label: 'Aft Cabin · 19–23',
+          rows: makeRows([19, 20, 21, 22, 23], ['A', 'D', 'G', 'K'], { 19: { bassinet: ['19D', '19G'] } })
+        }
+      ]
     },
     '77A': {
       code: '77A',
@@ -1722,13 +1721,20 @@
       cols: ['A', 'D', 'G', 'K'],
       leftCols: ['A', 'D'],
       rightCols: ['G', 'K'],
-      fwdLabel: 'Forward Mini-Cabin · 11–12',
-      aftLabel: 'Main Cabin · 15–26',
-      afterCabin: 'Premium Economy',
-      fwdRows: makeRows([11, 12], ['A', 'D', 'G', 'K'], { 12: { bassinet: ['12A', '12K'] } }),
-      aftRows: makeRows([15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25], ['A', 'D', 'G', 'K']).concat([
-        { row: 26, cols: [null, null, null, 'K'], facility: 'Lavatory / Galley' }
-      ])
+      frontBar: { doors: null, label: 'First Class · Galley' },
+      sections: [
+        {
+          label: 'Forward Mini-Cabin · 11–12',
+          rows: makeRows([11, 12], ['A', 'D', 'G', 'K']),
+          barAfter: { doors: ['2L', '2R'], label: 'Mid Galley' }
+        },
+        {
+          label: 'Main Cabin · 15–26',
+          rows: makeRows([15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25], ['A', 'D', 'G', 'K'], { 16: { bassinet: ['16D', '16G'] } }).concat([
+            { row: 26, cols: [null, null, null, 'K'], facility: 'Lavatory & Galley' }
+          ])
+        }
+      ]
     },
     '77K': {
       code: '77K',
@@ -1737,11 +1743,22 @@
       cols: ['A', 'D', 'G', 'K'],
       leftCols: ['A', 'D'],
       rightCols: ['G', 'K'],
-      fwdLabel: 'Forward Mini-Cabin · 11–12',
-      aftLabel: 'Main Cabin · 15–22',
-      afterCabin: 'Premium Economy',
-      fwdRows: makeRows([11, 12], ['A', 'D', 'G', 'K']),
-      aftRows: makeRows([15, 16, 17, 18, 19, 20, 21, 22], ['A', 'D', 'G', 'K'])
+      frontBar: { doors: ['1L', '1R'], label: 'Galley' },
+      sections: [
+        {
+          label: 'Forward Cabin · 11–19',
+          rows: makeRows([11, 12, 15, 16, 17, 18], ['A', 'D', 'G', 'K']).concat([
+            { row: 19, cols: ['A', null, null, 'K'] }
+          ]),
+          barAfter: { doors: ['2L', '2R'], label: 'Mid Galley' }
+        },
+        {
+          label: 'Aft Mini-Cabin · 20–23',
+          rows: [{ row: 20, cols: [null, 'D', 'G', null], bassinet: ['20D', '20G'] }].concat(
+            makeRows([21, 22, 23], ['A', 'D', 'G', 'K'])
+          )
+        }
+      ]
     },
     '77P': {
       code: '77P',
@@ -1750,11 +1767,16 @@
       cols: ['A', 'C', 'D', 'E', 'G', 'H', 'K'],
       leftCols: ['A', 'C', 'D'],
       rightCols: ['E', 'G', 'H', 'K'],
-      fwdLabel: 'Business Cabin · 11–17',
-      aftLabel: '',
-      afterCabin: 'Economy',
-      fwdRows: makeRows([11, 12, 14, 15, 16, 17], ['A', 'C', 'D', 'E', 'G', 'H', 'K']),
-      aftRows: []
+      frontBar: { doors: ['1L', '1R'], label: 'Galley' },
+      sections: [
+        {
+          label: 'Business Cabin · 11–18',
+          rows: [{ row: 11, cols: [null, null, 'D', 'E', 'G', null, null] }]
+            .concat(makeRows([12, 14, 15, 16, 17], ['A', 'C', 'D', 'E', 'G', 'H', 'K']))
+            .concat([{ row: 18, cols: ['A', 'C', null, null, null, 'H', 'K'] }]),
+          barAfter: { doors: ['2L', '2R'], label: 'Mid Galley' }
+        }
+      ]
     },
     '35G': {
       code: '35G',
@@ -1763,13 +1785,20 @@
       cols: ['A', 'D', 'G', 'K'],
       leftCols: ['A', 'D'],
       rightCols: ['G', 'K'],
-      fwdLabel: 'Forward Cabin · 11–19',
-      aftLabel: 'Aft Mini-Cabin · 20–21',
-      afterCabin: 'Premium Economy',
-      fwdRows: [{ row: 11, cols: [null, 'D', 'G', null] }].concat(
-        makeRows([12, 14, 15, 16, 17, 18, 19], ['A', 'D', 'G', 'K'], { 12: { bassinet: ['12A', '12K'] } })
-      ),
-      aftRows: makeRows([20, 21], ['A', 'D', 'G', 'K'])
+      frontBar: { doors: ['1L', '1R'], label: 'Galley' },
+      sections: [
+        {
+          label: 'Forward Cabin · 11–19',
+          rows: [{ row: 11, cols: [null, 'D', 'G', null] }].concat(
+            makeRows([12, 14, 15, 16, 17, 18, 19], ['A', 'D', 'G', 'K'], { 12: { bassinet: ['12A', '12K'] } })
+          ),
+          barAfter: { doors: ['2L', '2R'], label: 'Mid Galley' }
+        },
+        {
+          label: 'Aft Mini-Cabin · 20–21',
+          rows: makeRows([20, 21], ['A', 'D', 'G', 'K'])
+        }
+      ]
     },
     '35J': {
       code: '35J',
@@ -1778,41 +1807,119 @@
       cols: ['A', 'D', 'G', 'K'],
       leftCols: ['A', 'D'],
       rightCols: ['G', 'K'],
-      fwdLabel: 'Business Cabin · 11–23',
-      aftLabel: '',
-      afterCabin: 'Premium Economy',
-      fwdRows: [{ row: 11, cols: [null, 'D', 'G', null] }].concat(
-        makeRows([12, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23], ['A', 'D', 'G', 'K'], { 12: { bassinet: ['12A', '12K'] } })
-      ),
-      aftRows: []
+      frontBar: { doors: ['1L', '1R'], label: 'Galley' },
+      sections: [
+        {
+          label: 'Business Cabin · 11–23',
+          rows: [{ row: 11, cols: [null, 'D', 'G', null] }].concat(
+            makeRows([12, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23], ['A', 'D', 'G', 'K'], { 12: { bassinet: ['12A', '12K'] } })
+          ),
+          barAfter: { doors: ['2L', '2R'], label: 'Mid Galley' }
+        }
+      ]
     },
     '33K': {
       code: '33K',
-      name: 'A330-300 · Long-Haul (39J)',
+      name: 'A330-300 · 3-Class Long-Haul (39J)',
       layout: '1-2-1',
       cols: ['A', 'D', 'G', 'K'],
       leftCols: ['A', 'D'],
       rightCols: ['G', 'K'],
-      fwdLabel: 'Forward Cabin · 11–18',
-      aftLabel: 'Aft Mini-Cabin · 19–21',
-      afterCabin: 'Premium Economy',
-      fwdRows: [{ row: 11, cols: ['A', 'D', 'G', null] }].concat(
-        makeRows([12, 14, 15, 16, 17, 18], ['A', 'D', 'G', 'K'])
-      ),
-      aftRows: makeRows([19, 20, 21], ['A', 'D', 'G', 'K'])
+      frontBar: { doors: ['1L', '1R'], label: 'Galley' },
+      sections: [
+        {
+          label: 'Forward Cabin · 11–18',
+          rows: makeRows([11, 12, 14, 15, 16, 17, 18], ['A', 'D', 'G', 'K'], { 11: { bassinet: ['11A', '11K'] } }),
+          barAfter: { doors: ['2L', '2R'], label: 'Mid Galley' }
+        },
+        {
+          label: 'Aft Mini-Cabin · 19–21',
+          rows: [{ row: 19, cols: ['A', 'D', 'G', null] }].concat(
+            makeRows([20, 21], ['A', 'D', 'G', 'K'])
+          )
+        }
+      ]
+    },
+    '33E': {
+      code: '33E',
+      name: 'A330-300 · 2-Class Long-Haul (39J)',
+      layout: '1-2-1',
+      cols: ['A', 'D', 'G', 'K'],
+      leftCols: ['A', 'D'],
+      rightCols: ['G', 'K'],
+      frontBar: { doors: ['1L', '1R'], label: 'Galley' },
+      sections: [
+        {
+          label: 'Forward Cabin · 11–18',
+          rows: makeRows([11, 12, 14, 15, 16, 17, 18], ['A', 'D', 'G', 'K'], { 11: { bassinet: ['11A', '11K'] } }),
+          barAfter: { doors: ['2L', '2R'], label: 'Mid Galley' }
+        },
+        {
+          label: 'Aft Mini-Cabin · 19–21',
+          rows: [{ row: 19, cols: ['A', 'D', 'G', null] }].concat(
+            makeRows([20, 21], ['A', 'D', 'G', 'K'])
+          )
+        }
+      ]
     },
     '33J': {
       code: '33J',
-      name: 'A330-300 · Regional (28J · 1-2-1)',
+      name: 'A330-300 · Lie-Flat (28J · 1-2-1)',
       layout: '1-2-1',
       cols: ['A', 'D', 'G', 'K'],
       leftCols: ['A', 'D'],
       rightCols: ['G', 'K'],
-      fwdLabel: 'Business Cabin · 11–18',
-      aftLabel: '',
-      afterCabin: 'Economy',
-      fwdRows: makeRows([11, 12, 14, 15, 16, 17, 18], ['A', 'D', 'G', 'K']),
-      aftRows: []
+      frontBar: { doors: ['1L', '1R'], label: 'Galley' },
+      sections: [
+        {
+          label: 'Business Cabin · 11–18',
+          rows: makeRows([11, 12, 14, 15, 16, 17, 18], ['A', 'D', 'G', 'K'], { 11: { bassinet: ['11A', '11K'] } }),
+          barAfter: { doors: ['2L', '2R'], label: 'Mid Galley' }
+        }
+      ]
+    },
+    '33A': {
+      code: '33A',
+      name: 'A330-300 · Regional (50J · 1-2-1 + 2-2-2)',
+      layout: '2-2-2',
+      cols: ['A', 'C', 'D', 'G', 'H', 'K'],
+      leftCols: ['A', 'C', 'D'],
+      rightCols: ['G', 'H', 'K'],
+      frontBar: { doors: ['1L', '1R'], label: 'Galley' },
+      sections: [
+        {
+          label: 'Forward Mini-Cabin · 11–12 (1-2-1)',
+          layout: '1-2-1',
+          cols: ['A', 'D', 'G', 'K'],
+          rows: makeRows([11, 12], ['A', 'D', 'G', 'K']),
+          barAfter: { doors: null, label: 'Cabin Divider · Lavatory' }
+        },
+        {
+          label: 'Middle Cabin · 14–17',
+          rows: makeRows([14, 15, 16, 17], ['A', 'C', 'D', 'G', 'H', 'K'], { 14: { bassinet: ['14A', '14C', '14H', '14K'] } }),
+          barAfter: { doors: ['2L', '2R'], label: 'Mid Galley' }
+        },
+        {
+          label: 'Aft Cabin · 18–20',
+          rows: makeRows([18, 19, 20], ['A', 'C', 'D', 'G', 'H', 'K'], { 18: { bassinet: ['18A', '18C', '18H', '18K'] } })
+        }
+      ]
+    },
+    '33B': {
+      code: '33B',
+      name: 'A330-300 · Regional (42J · 2-2-2)',
+      layout: '2-2-2',
+      cols: ['A', 'C', 'D', 'G', 'H', 'K'],
+      leftCols: ['A', 'C', 'D'],
+      rightCols: ['G', 'H', 'K'],
+      frontBar: { doors: ['1L', '1R'], label: 'Galley' },
+      sections: [
+        {
+          label: 'Business Cabin · 11–18',
+          rows: makeRows([11, 12, 14, 15, 16, 17, 18], ['A', 'C', 'D', 'G', 'H', 'K']),
+          barAfter: { doors: ['2L', '2R'], label: 'Mid Galley' }
+        }
+      ]
     },
     '33P': {
       code: '33P',
@@ -1821,24 +1928,43 @@
       cols: ['A', 'C', 'D', 'G', 'H', 'K'],
       leftCols: ['A', 'C', 'D'],
       rightCols: ['G', 'H', 'K'],
-      fwdLabel: 'Business Cabin · 11–15',
-      aftLabel: '',
-      afterCabin: 'Economy',
-      fwdRows: makeRows([11, 12, 14, 15], ['A', 'C', 'D', 'G', 'H', 'K']),
-      aftRows: []
+      frontBar: { doors: ['1L', '1R'], label: 'Galley' },
+      sections: [
+        {
+          label: 'Business Cabin · 11–15',
+          rows: makeRows([11, 12, 14, 15], ['A', 'C', 'D', 'G', 'H', 'K'])
+        }
+      ]
     },
     '32Q': {
       code: '32Q',
-      name: 'A321neo · Regional (12J · 2-2)',
+      name: 'A321neo · Regional (12J · Rows 10–12)',
       layout: '2-2',
       cols: ['A', 'C', 'H', 'K'],
       leftCols: ['A', 'C'],
       rightCols: ['H', 'K'],
-      fwdLabel: 'Business Cabin · 1–3',
-      aftLabel: '',
-      afterCabin: 'Economy',
-      fwdRows: makeRows([1, 2, 3], ['A', 'C', 'H', 'K']),
-      aftRows: []
+      frontBar: { doors: ['1L', '1R'], label: 'Galley' },
+      sections: [
+        {
+          label: 'Business Cabin · 10–12',
+          rows: makeRows([10, 11, 12], ['A', 'C', 'H', 'K'])
+        }
+      ]
+    },
+    '32P': {
+      code: '32P',
+      name: 'A321neo · 2026 Cabin (12J · Rows 11–14)',
+      layout: '2-2',
+      cols: ['A', 'C', 'H', 'K'],
+      leftCols: ['A', 'C'],
+      rightCols: ['H', 'K'],
+      frontBar: { doors: ['1L', '1R'], label: 'Galley' },
+      sections: [
+        {
+          label: 'Business Cabin · 11–14',
+          rows: makeRows([11, 12, 14], ['A', 'C', 'H', 'K'])
+        }
+      ]
     }
   };
 
@@ -1889,9 +2015,11 @@
   function rebuildSeatCatalog() {
     var lopa = getLopa();
     var list = [];
-    lopa.fwdRows.concat(lopa.aftRows).forEach(function (rObj) {
-      rObj.cols.forEach(function (c) {
-        if (c) list.push(rObj.row + c);
+    lopa.sections.forEach(function (sec) {
+      sec.rows.forEach(function (rObj) {
+        rObj.cols.forEach(function (c) {
+          if (c) list.push(rObj.row + c);
+        });
       });
     });
     ALL_SEATS = list;
@@ -2165,13 +2293,19 @@
   // ---------- Aircraft Selector & Role Controls ----------
   function populateAircraftSelector() {
     var sel = $('aircraftSelect');
-    var opts = Object.keys(FLEET_LOPAS).map(function (code) {
-      var o = document.createElement('option');
-      o.value = code;
-      o.textContent = code + ' — ' + FLEET_LOPAS[code].name;
-      return o;
+    var groups = FLEET_GROUPS.map(function (grp) {
+      var og = document.createElement('optgroup');
+      og.label = grp.label;
+      grp.codes.forEach(function (code) {
+        if (!FLEET_LOPAS[code]) return;
+        var o = document.createElement('option');
+        o.value = code;
+        o.textContent = code + ' — ' + FLEET_LOPAS[code].name;
+        og.appendChild(o);
+      });
+      return og;
     });
-    sel.replaceChildren.apply(sel, opts);
+    sel.replaceChildren.apply(sel, groups);
     sel.value = aircraftCode;
   }
 
@@ -2275,17 +2409,41 @@
     return [0, 'AISLE', 1, 'DIV', 2, 'AISLE', 3]; // 1-2-1 default
   }
 
-  function renderSectionRows(rowDefs, containerEl, lopa) {
-    var orderedRows = reversedView ? rowDefs.toReversed() : rowDefs;
-    var baseSlots = getLayoutSlots(lopa.layout);
+  function createBulkheadBar(barDef) {
+    var bar = document.createElement('div');
+    bar.className = 'bulkhead-bar';
+    if (barDef.doors && barDef.doors.length === 2) {
+      var leftD = reversedView ? barDef.doors[1] : barDef.doors[0];
+      var rightD = reversedView ? barDef.doors[0] : barDef.doors[1];
+      bar.innerHTML = '<span class="door-badge">' + escapeHtml(leftD) + '</span><span>' + escapeHtml(barDef.label) + '</span><span class="door-badge">' + escapeHtml(rightD) + '</span>';
+    } else {
+      bar.innerHTML = '<span></span><span>' + escapeHtml(barDef.label) + '</span><span></span>';
+    }
+    return bar;
+  }
+
+  function createColHeaderElements(layout, cols) {
+    var baseSlots = getLayoutSlots(layout);
     var slots = reversedView ? baseSlots.toReversed() : baseSlots;
-    var frag = [];
+    return slots.map(function (slot) {
+      var sp = document.createElement('span');
+      sp.textContent = (slot === 'AISLE' || slot === 'DIV') ? '' : (cols[slot] || '');
+      return sp;
+    });
+  }
+
+  function renderSectionRows(sec, lopa) {
+    var secLayout = sec.layout || lopa.layout;
+    var orderedRows = reversedView ? sec.rows.toReversed() : sec.rows;
+    var baseSlots = getLayoutSlots(secLayout);
+    var slots = reversedView ? baseSlots.toReversed() : baseSlots;
+    var gridEl = document.createElement('div');
 
     orderedRows.forEach(function (rObj) {
       var rowEl = document.createElement('div');
-      rowEl.className = 'lopa-row';
+      rowEl.className = 'lopa-row layout-' + secLayout;
 
-      if (rObj.facility && lopa.layout === '1-2-1') {
+      if (rObj.facility && secLayout === '1-2-1') {
         if (reversedView) {
           rowEl.appendChild(createSuiteButton(rObj.row, 'K', rObj, lopa));
           var aisleLeft = document.createElement('div');
@@ -2307,7 +2465,7 @@
           rowEl.appendChild(rightAisle);
           rowEl.appendChild(createSuiteButton(rObj.row, 'K', rObj, lopa));
         }
-        frag.push(rowEl);
+        gridEl.appendChild(rowEl);
         return;
       }
 
@@ -2327,17 +2485,17 @@
           if (colChar) {
             rowEl.appendChild(createSuiteButton(rObj.row, colChar, rObj, lopa));
           } else {
-            var gap = document.createElement('div');
-            gap.className = 'suite-gap';
-            gap.textContent = 'Galley';
-            rowEl.appendChild(gap);
+            var emptySlot = document.createElement('div');
+            emptySlot.className = 'suite-empty';
+            emptySlot.setAttribute('aria-hidden', 'true');
+            rowEl.appendChild(emptySlot);
           }
         }
       });
 
-      frag.push(rowEl);
+      gridEl.appendChild(rowEl);
     });
-    containerEl.replaceChildren.apply(containerEl, frag);
+    return gridEl;
   }
 
   function createSuiteButton(rowNum, colChar, rObj, lopa) {
@@ -2438,7 +2596,11 @@
 
   function buildMap() {
     var lopa = getLopa();
-    var hasAft = lopa.aftRows.length > 0;
+    var ms = $('mapScroll');
+    var prevDistFromBottom = (ms && ms.scrollHeight > 0 && reversedView)
+      ? (ms.scrollHeight - ms.scrollTop)
+      : null;
+
     var revBtn = $('reverseViewBtn');
     revBtn.classList.toggle('active', !reversedView);
     revBtn.textContent = reversedView ? '⇅ Flip View' : '⇅ Flipped';
@@ -2452,79 +2614,69 @@
     fuse.className = 'fuselage layout-' + lopa.layout + (reversedView ? ' reversed' : '');
 
     var fRight = $('filterRightBtn'), fAll = $('filterAllBtn'), fLeft = $('filterLeftBtn');
-    fRight.textContent = 'Right (' + lopa.rightCols.join('·') + ')';
-    fLeft.textContent = 'Left (' + lopa.leftCols.join('·') + ')';
+    fRight.textContent = 'Right';
+    fLeft.textContent = 'Left';
     if (reversedView) {
       $('filterBar').replaceChildren(fRight, fAll, fLeft);
     } else {
       $('filterBar').replaceChildren(fLeft, fAll, fRight);
     }
 
-    // Build column headers matching layout + orientation
-    var baseSlots = getLayoutSlots(lopa.layout);
-    var slots = reversedView ? baseSlots.toReversed() : baseSlots;
-    $('colHeaders').replaceChildren.apply($('colHeaders'), slots.map(function (slot) {
-      var sp = document.createElement('span');
-      sp.textContent = (slot === 'AISLE' || slot === 'DIV') ? '' : lopa.cols[slot];
-      return sp;
-    }));
+    // Build sticky primary column headers matching layout + orientation
+    var colHdr = $('colHeaders');
+    colHdr.className = 'col-headers layout-' + lopa.layout;
+    colHdr.replaceChildren.apply(colHdr, createColHeaderElements(lopa.layout, lopa.cols));
 
-    var fwdDoorL = reversedView ? '1R' : '1L';
-    var fwdDoorR = reversedView ? '1L' : '1R';
-    var midDoorL = reversedView ? '2R' : '2L';
-    var midDoorR = reversedView ? '2L' : '2R';
-    $('fwdGalleyBar').innerHTML = '<span class="door-badge">' + fwdDoorL + '</span><span>Galley</span><span class="door-badge">' + fwdDoorR + '</span>';
-    $('midGalleyBar').innerHTML = '<span class="door-badge">' + midDoorL + '</span><span>Mid Galley</span><span class="door-badge">' + midDoorR + '</span>';
-    $('fwdZoneLabel').textContent = lopa.fwdLabel;
-    $('aftZoneLabel').textContent = lopa.aftLabel;
+    // Build cabin blocks in forward-to-aft physical order, then reverse cleanly in Galley View
+    var blocks = [];
+    if (lopa.frontBar) blocks.push(createBulkheadBar(lopa.frontBar));
 
-    var fwdSec = $('fwdSection'), aftSec = $('aftSection'), midBar = $('midGalleyBar');
-    var fwdGalley = $('fwdGalleyBar'), fwdLabel = $('fwdZoneLabel'), fwdGrid = $('fwdGrid');
-    var aftLabel = $('aftZoneLabel'), aftGrid = $('aftGrid');
+    lopa.sections.forEach(function (sec) {
+      var secLayout = sec.layout || lopa.layout;
+      var secCols = sec.cols || lopa.cols;
+      var lblEl = document.createElement('div');
+      lblEl.className = 'zone-label';
+      lblEl.textContent = sec.label;
 
-    if (hasAft) {
-      if (reversedView) {
-        $('cabinStack').replaceChildren(aftSec, midBar, fwdSec);
-        aftSec.replaceChildren(aftLabel, aftGrid);
-        fwdSec.replaceChildren(fwdLabel, fwdGrid, fwdGalley);
-        fwdGalley.style.marginBottom = '0';
-      } else {
-        $('cabinStack').replaceChildren(fwdSec, midBar, aftSec);
-        fwdSec.replaceChildren(fwdGalley, fwdLabel, fwdGrid);
-        aftSec.replaceChildren(aftLabel, aftGrid);
-        fwdGalley.style.marginBottom = '8px';
+      var subHdr = null;
+      if (secLayout !== lopa.layout) {
+        subHdr = document.createElement('div');
+        subHdr.className = 'sub-col-headers layout-' + secLayout;
+        subHdr.setAttribute('aria-hidden', 'true');
+        subHdr.replaceChildren.apply(subHdr, createColHeaderElements(secLayout, secCols));
       }
-      fwdSec.classList.toggle('hidden', zoneFilter === 'aft');
-      aftSec.classList.toggle('hidden', zoneFilter === 'fwd');
-      midBar.classList.toggle('hidden', zoneFilter === 'fwd' || zoneFilter === 'aft');
-    } else {
-      aftSec.classList.add('hidden');
-      midBar.classList.add('hidden');
-      fwdSec.classList.remove('hidden');
-      if (reversedView) {
-        $('cabinStack').replaceChildren(fwdSec);
-        fwdSec.replaceChildren(fwdLabel, fwdGrid, fwdGalley);
-        fwdGalley.style.marginBottom = '0';
-      } else {
-        $('cabinStack').replaceChildren(fwdSec);
-        fwdSec.replaceChildren(fwdGalley, fwdLabel, fwdGrid);
-        fwdGalley.style.marginBottom = '8px';
-      }
+
+      var rowsEl = renderSectionRows(sec, lopa);
+
+      // Push in forward-to-aft order so reversing blocks in Galley View places every label & bar in exact 180° order
+      blocks.push(lblEl);
+      if (!reversedView && subHdr) blocks.push(subHdr);
+      blocks.push(rowsEl);
+      if (reversedView && subHdr) blocks.push(subHdr);
+
+      if (sec.barAfter) blocks.push(createBulkheadBar(sec.barAfter));
+    });
+
+    var finalBlocks = reversedView ? blocks.toReversed() : blocks;
+    if (finalBlocks.length > 0) {
+      var firstB = finalBlocks[0];
+      var lastB = finalBlocks[finalBlocks.length - 1];
+      if (firstB.classList && firstB.classList.contains('bulkhead-bar')) firstB.style.marginTop = '0';
+      if (lastB.classList && lastB.classList.contains('bulkhead-bar')) lastB.style.marginBottom = '0';
+    }
+    $('cabinStack').replaceChildren.apply($('cabinStack'), finalBlocks);
+
+    if (ms && prevDistFromBottom !== null) {
+      ms.scrollTop = Math.max(0, ms.scrollHeight - prevDistFromBottom);
     }
 
-    renderSectionRows(lopa.fwdRows, fwdGrid, lopa);
-    if (hasAft) renderSectionRows(lopa.aftRows, aftGrid, lopa);
     renderGalley();
     renderCheckinPills();
   }
 
   function seatMatchesFilter(seatNo) {
     var lopa = getLopa();
-    var r = parseInt(seatNo, 10);
     var c = seatNo.slice(-1);
-    var lastFwdRow = lopa.fwdRows.length ? lopa.fwdRows[lopa.fwdRows.length - 1].row : 99;
-    if (zoneFilter === 'fwd') return r <= lastFwdRow;
-    if (zoneFilter === 'aft') return r > lastFwdRow;
     if (zoneFilter === 'left') return lopa.leftCols.indexOf(c) !== -1;
     if (zoneFilter === 'right') return lopa.rightCols.indexOf(c) !== -1;
     return true;
@@ -2691,7 +2843,8 @@
     var c = no.slice(-1);
     var d = isActiveSeat(seats[no]) ? seats[no] : {};
     $('dlgTitle').textContent = 'Seat ' + no + (d.name ? ' — ' + d.name : '');
-    $('dlgZoneHint').textContent = lopa.code + ' · ' + ((c === 'A' || c === 'K') ? 'Window' : 'Center');
+    var seatPos = (c === 'A' || c === 'K') ? 'Window' : ((c === 'C' || c === 'H') ? 'Aisle' : 'Center');
+    $('dlgZoneHint').textContent = lopa.code + ' · ' + seatPos;
     $('fName').value = d.name || '';
     pickedTier = d.tier || '';
     pickedMeal1 = d.meal || '';
@@ -2935,7 +3088,7 @@
 
   function unpackCompactState(obj) {
     if (!obj || (obj.v !== 1 && obj.v !== 2 && obj.v !== 3 && obj.v !== 4 && obj.v !== 5) || typeof obj.s !== 'object') {
-      throw new Error('That QR code is not from this Cabin service seat chart.');
+      throw new Error('That QR code is not from this Cabin Service Seat Chart.');
     }
     var targetAircraft = (obj.a && FLEET_LOPAS[obj.a]) ? obj.a : aircraftCode;
     var baseMs = (obj.v >= 2) ? (Number(obj.b) || 0) * 1000 : 0;
