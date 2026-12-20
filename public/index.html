@@ -816,13 +816,14 @@
   .order-seg-btn {
     flex: 1;
     min-height: 32px;
-    padding: 5px 10px;
+    padding: 5px 6px;
     border-radius: 7.5px;
     border: 0;
     background: transparent;
     color: var(--cx-muted);
-    font-size: .82rem;
+    font-size: .79rem;
     font-weight: 500;
+    white-space: nowrap;
     transition: background .16s, color .16s, box-shadow .16s;
   }
   .order-seg-btn.active {
@@ -1475,7 +1476,8 @@
 
       <div class="order-seg" role="tablist" aria-label="Orders view">
         <button type="button" class="order-seg-btn active" id="tabOrdersBtn" role="tab" aria-selected="true">Orders</button>
-        <button type="button" class="order-seg-btn" id="tabTallyBtn" role="tab" aria-selected="false">Meal Count</button>
+        <button type="button" class="order-seg-btn" id="tabTallyBtn" role="tab" aria-selected="false">Meals</button>
+        <button type="button" class="order-seg-btn" id="tabDrinkBtn" role="tab" aria-selected="false">Drinks</button>
       </div>
 
       <div id="ordersPanel" class="order-scroll">
@@ -1486,6 +1488,11 @@
       <div id="tallyPanel" class="order-scroll hidden">
         <div id="mealTally" class="tally-list"></div>
         <p id="tallyEmpty" class="muted hidden" style="margin:18px 0 6px; text-align:center">No pending meals to plate.</p>
+      </div>
+
+      <div id="drinkPanel" class="order-scroll hidden">
+        <div id="drinkTally" class="tally-list"></div>
+        <p id="drinkEmpty" class="muted hidden" style="margin:18px 0 6px; text-align:center">No pending drinks to prepare.</p>
       </div>
     </section>
   </div>
@@ -2362,16 +2369,20 @@
 
   var activeOrderTab = 'orders';
   function setOrderTab(tab) {
-    activeOrderTab = tab === 'tally' ? 'tally' : 'orders';
+    activeOrderTab = (tab === 'tally' || tab === 'drinks') ? tab : 'orders';
     $('tabOrdersBtn').classList.toggle('active', activeOrderTab === 'orders');
     $('tabOrdersBtn').setAttribute('aria-selected', String(activeOrderTab === 'orders'));
     $('tabTallyBtn').classList.toggle('active', activeOrderTab === 'tally');
     $('tabTallyBtn').setAttribute('aria-selected', String(activeOrderTab === 'tally'));
+    $('tabDrinkBtn').classList.toggle('active', activeOrderTab === 'drinks');
+    $('tabDrinkBtn').setAttribute('aria-selected', String(activeOrderTab === 'drinks'));
     $('ordersPanel').classList.toggle('hidden', activeOrderTab !== 'orders');
     $('tallyPanel').classList.toggle('hidden', activeOrderTab !== 'tally');
+    $('drinkPanel').classList.toggle('hidden', activeOrderTab !== 'drinks');
   }
   $('tabOrdersBtn').addEventListener('click', function () { setOrderTab('orders'); });
   $('tabTallyBtn').addEventListener('click', function () { setOrderTab('tally'); });
+  $('tabDrinkBtn').addEventListener('click', function () { setOrderTab('drinks'); });
 
   function scrollMapToGalleyDefault() {
     var ms = $('mapScroll');
@@ -2690,6 +2701,7 @@
 
     var servedCount = 0, allergyCount = 0;
     var mealCounts = {};
+    var drinkCounts = {};
 
     var rowNodes = rows.map(function (s) {
       var d = seats[s];
@@ -2700,6 +2712,9 @@
       if (d.allergy) allergyCount++;
       if (sMeal && sMeal !== 'No meal' && !sServed) {
         mealCounts[sMeal] = (mealCounts[sMeal] || 0) + 1;
+      }
+      if (sDrink && !sServed) {
+        drinkCounts[sDrink] = (drinkCounts[sDrink] || 0) + 1;
       }
 
       var item = document.createElement('div');
@@ -2776,8 +2791,22 @@
     $('mealTally').classList.toggle('hidden', tallyNodes.length === 0);
     $('tallyEmpty').classList.toggle('hidden', tallyNodes.length > 0);
 
+    var pendingDrinksTotal = 0;
+    var drinkKeys = Object.keys(drinkCounts).sort(function (a, b) { return drinkCounts[b] - drinkCounts[a]; });
+    var drinkNodes = drinkKeys.map(function (drinkName) {
+      pendingDrinksTotal += drinkCounts[drinkName];
+      var row = document.createElement('div');
+      row.className = 'tally-item';
+      row.innerHTML = '<span>' + escapeHtml(drinkName) + '</span><span class="tally-qty">× ' + drinkCounts[drinkName] + '</span>';
+      return row;
+    });
+    $('drinkTally').replaceChildren.apply($('drinkTally'), drinkNodes);
+    $('drinkTally').classList.toggle('hidden', drinkNodes.length === 0);
+    $('drinkEmpty').classList.toggle('hidden', drinkNodes.length > 0);
+
     $('tabOrdersBtn').textContent = rows.length ? ('Orders (' + rows.length + ')') : 'Orders';
-    $('tabTallyBtn').textContent = pendingMealsTotal ? ('Meal Count (' + pendingMealsTotal + ')') : 'Meal Count';
+    $('tabTallyBtn').textContent = pendingMealsTotal ? ('Meals (' + pendingMealsTotal + ')') : 'Meals';
+    $('tabDrinkBtn').textContent = pendingDrinksTotal ? ('Drinks (' + pendingDrinksTotal + ')') : 'Drinks';
   }
 
   function toggleServedQuick(seatNo) {
