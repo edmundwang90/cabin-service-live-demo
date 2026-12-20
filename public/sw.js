@@ -1,9 +1,11 @@
-const CACHE_NAME = 'cabin-service-pwa-v51';
+const CACHE_NAME = 'cabin-service-pwa-v52';
 const APP_SHELL = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
-  '/icon.svg',
+  '/favicon.png',
+  '/apple-touch-icon.png',
+  '/icon-512.png',
   '/logo.png',
   '/qr.js',
   '/jsqr.js',
