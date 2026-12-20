@@ -1,1 +1,14 @@
-{"description":"Cabin crew offline service demo — WebRTC edition. Server does signalling only (6-digit join codes); passenger and order data syncs directly between devices over WebRTC data channels.","engines":{"node":">=18"},"license":"UNLICENSED","main":"server.js","name":"cabin-service-live-demo","private":true,"scripts":{"start":"node server.js"},"version":"1.0.0"}
+{
+  "name": "cabin-service-live-demo",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Offline-first Cabin Service web app — crew devices store passenger & meal orders locally and sync anytime (briefing through Airplane Mode) via QR codes.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "UNLICENSED"
+}

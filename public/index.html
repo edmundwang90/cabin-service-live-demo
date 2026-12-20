@@ -2,368 +2,3566 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cabin Service Live Demo — WebRTC edition</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#00605F">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Seat Chart">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon.svg">
+<title>Cabin service seat chart</title>
 <style>
-  :root { color-scheme: light dark; }
-  * { box-sizing: border-box; }
-  body { font-family: -apple-system, system-ui, sans-serif; margin: 0; padding: 16px; max-width: 1060px; margin-inline: auto; }
-  h1 { font-size: 1.35rem; margin: 0 0 4px; }
-  .sub { opacity: .75; margin: 0 0 14px; font-size: .92rem; }
-  .card { border: 1px solid rgba(128,128,128,.35); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
-  .code { font-size: 2.4rem; font-weight: 700; letter-spacing: .35rem; font-variant-numeric: tabular-nums; }
-  input[type=text] { font-size: 1.05rem; padding: 10px; border-radius: 8px; border: 1px solid rgba(128,128,128,.5); width: 100%; }
-  input.codein { font-size: 1.5rem; letter-spacing: .3rem; text-align: center; }
-  button { font-size: 1rem; padding: 10px 16px; border-radius: 8px; border: 1px solid rgba(128,128,128,.5); background: ButtonFace; cursor: pointer; }
-  button.primary { font-weight: 600; }
-  button:disabled { opacity: .45; cursor: default; }
-  .row { display: flex; gap: 14px; flex-wrap: wrap; }
-  .row > * { flex: 1 1 300px; }
-  .pill { display: inline-block; padding: 3px 10px; border-radius: 999px; border: 1px solid rgba(128,128,128,.5); font-size: .85rem; margin-right: 6px; margin-bottom: 4px; }
-  .pill.on { border-color: #2e9e5b; color: #2e9e5b; font-weight: 600; }
-  .pill.rtc { border-color: #3b82f6; color: #3b82f6; font-weight: 600; }
-  .cabin { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; max-width: 470px; }
-  .seat { aspect-ratio: 1.15; border-radius: 9px; border: 1.5px solid rgba(128,128,128,.55); display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; padding: 3px; text-align: center; background: transparent; }
-  .seat .no { font-weight: 700; font-size: .95rem; }
-  .seat .nm { font-size: .62rem; line-height: 1.15; overflow: hidden; max-height: 2.3em; }
-  .seat.occ { border-color: #3b82f6; }
-  .seat.ordered { background: rgba(59,130,246,.16); }
-  .seat.served { background: rgba(46,158,91,.22); border-color: #2e9e5b; }
-  .seat.allergy { box-shadow: inset 0 0 0 2px #d33; }
-  .aisle { display: flex; align-items: center; justify-content: center; opacity: .4; font-size: .7rem; }
-  table { width: 100%; border-collapse: collapse; font-size: .92rem; }
-  td, th { text-align: left; padding: 5px 4px; border-bottom: 1px solid rgba(128,128,128,.25); }
-  #log { font-family: ui-monospace, monospace; font-size: .78rem; max-height: 170px; overflow-y: auto; white-space: pre-wrap; }
-  dialog { border-radius: 14px; border: 1px solid rgba(128,128,128,.5); padding: 18px; width: min(420px, 92vw); }
-  dialog::backdrop { background: rgba(0,0,0,.45); }
-  dialog label { display: block; font-size: .85rem; margin: 10px 0 4px; opacity: .85; }
-  dialog select { width: 100%; font-size: 1rem; padding: 9px; border-radius: 8px; }
-  dialog .btns { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
-  .err { color: #d33; min-height: 1.2em; font-size: .9rem; }
-  .hidden { display: none; }
+  :root {
+    color-scheme: light;
+    /* Cathay Pacific x Native iPadOS Light Theme */
+    --cx-jade: #006564;
+    --cx-jade-dark: #004C4B;
+    --cx-jade-soft: rgba(0, 101, 100, 0.09);
+    --cx-jade-served: rgba(0, 101, 100, 0.16);
+    --cx-sand: #C1B49A;
+    --cx-sand-light: #DCD3BC;
+    --cx-sand-tint: #F6F4EE;
+    --cx-bg: #F2F3F5;
+    --cx-surface: #FFFFFF;
+    --cx-fuselage: #F7F8FA;
+    --cx-ink: #1C1C1E;
+    --cx-muted: #636366;
+    --cx-border: rgba(60, 60, 67, 0.14);
+    --cx-hairline: rgba(60, 60, 67, 0.10);
+    --cx-seat-border: rgba(60, 60, 67, 0.22);
+    --cx-fill: rgba(118, 118, 128, 0.11);
+    --cx-saffron: #C2262E;
+    --cx-amber: #B45309;
+    --cx-gold: #8A6D2F;
+    --ios-shadow: 0 1px 3px rgba(0, 0, 0, 0.05), 0 4px 14px rgba(0, 0, 0, 0.04);
+    --ios-seg-shadow: 0 1px 3px rgba(0, 0, 0, 0.14), 0 1px 1px rgba(0, 0, 0, 0.06);
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html, body {
+    overscroll-behavior: none;
+    background: var(--cx-bg);
+    color: var(--cx-ink);
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Avenir Next", "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    margin: 0;
+    padding-bottom: max(28px, env(safe-area-inset-bottom));
+    line-height: 1.42;
+    touch-action: manipulation;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  input, textarea, select {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  /* Native iPadOS Translucent Navigation Bar */
+  .masthead {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: rgba(0, 96, 95, 0.90);
+    -webkit-backdrop-filter: saturate(180%) blur(22px);
+    backdrop-filter: saturate(180%) blur(22px);
+    color: #F7F6F2;
+    border-bottom: 1.5px solid rgba(193, 180, 154, 0.55);
+    padding: max(10px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) 10px max(18px, env(safe-area-inset-left));
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.08);
+  }
+  .masthead-inner {
+    max-width: 1440px;
+    margin-inline: auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .wing-mark { width: 32px; height: 32px; flex-shrink: 0; object-fit: contain; display: block; }
+  .brand-title { font-size: 1.05rem; font-weight: 700; letter-spacing: -.015em; }
+  .brand-sub { font-size: .76rem; color: rgba(235, 229, 214, 0.92); letter-spacing: .01em; font-weight: 500; }
+
+  /* Native iOS UISegmentedControl for Role Switcher */
+  .role-tabs {
+    display: inline-flex;
+    background: rgba(0, 0, 0, 0.24);
+    border-radius: 10px;
+    padding: 3px;
+    gap: 2px;
+    flex-wrap: wrap;
+  }
+  .role-tab {
+    border: 0;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.88);
+    padding: 7px 13px;
+    min-height: 34px;
+    border-radius: 7.5px;
+    font-size: .84rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background .18s, color .18s, box-shadow .18s;
+  }
+  .role-tab.active {
+    background: #FFFFFF;
+    color: #004C4B;
+    font-weight: 600;
+    box-shadow: var(--ios-seg-shadow);
+  }
+
+  /* Native iOS Pull-Down Menu Picker for Aircraft */
+  .aircraft-select {
+    appearance: none;
+    -webkit-appearance: none;
+    font-family: inherit;
+    font-size: .84rem;
+    font-weight: 600;
+    min-height: 36px;
+    padding: 6px 30px 6px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    background-color: rgba(255, 255, 255, 0.14);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M3 4.5L6 7.5L9 4.5' stroke='%23FFFFFF' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    color: #FFFFFF;
+    cursor: pointer;
+    max-width: 100%;
+  }
+  .aircraft-select option {
+    background: #FFFFFF;
+    color: #1C1C1E;
+  }
+
+  .shell {
+    max-width: 1440px;
+    width: 100%;
+    margin-inline: auto;
+    padding: 12px max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left));
+  }
+
+  /* Native iOS 1st Meal / 2nd Meal ULH Service Switcher */
+  .meal-seg {
+    display: inline-flex;
+    gap: 2px;
+    background: var(--cx-fill);
+    border-radius: 10px;
+    padding: 3px;
+  }
+  .meal-seg-btn {
+    min-height: 34px;
+    padding: 5px 14px;
+    border-radius: 7.5px;
+    border: 0;
+    background: transparent;
+    color: var(--cx-muted);
+    font-size: .84rem;
+    font-weight: 600;
+    transition: background .16s, color .16s, box-shadow .16s;
+  }
+  .meal-seg-btn.active {
+    background: #FFFFFF;
+    color: var(--cx-jade-dark);
+    box-shadow: var(--ios-seg-shadow);
+  }
+
+  /* Slim iPadOS Action Toolbar Strip */
+  .action-card {
+    background: var(--cx-surface);
+    border: 0.5px solid var(--cx-border);
+    border-radius: 15px;
+    padding: 9px 14px;
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    box-shadow: var(--ios-shadow);
+    flex-shrink: 0;
+  }
+  .status-pills { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 0.5px solid var(--cx-border);
+    font-size: .77rem;
+    font-weight: 500;
+    color: var(--cx-muted);
+    background: var(--cx-fuselage);
+  }
+  .pill.on { border-color: rgba(0, 101, 100, 0.25); color: var(--cx-jade); font-weight: 600; background: var(--cx-jade-soft); }
+  .pill.off { border-color: rgba(180, 83, 9, 0.28); color: var(--cx-amber); font-weight: 600; background: rgba(217, 119, 6, 0.10); }
+
+  /* Native iOS Buttons & 44pt Touch Targets */
+  button {
+    font-family: inherit;
+    font-size: .92rem;
+    font-weight: 500;
+    min-height: 40px;
+    padding: 8px 15px;
+    border-radius: 12px;
+    border: 0.5px solid var(--cx-border);
+    background: var(--cx-surface);
+    color: var(--cx-ink);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    touch-action: manipulation;
+    transition: background .15s, border-color .15s, opacity .12s, transform .12s;
+  }
+  button svg.ico { width: 17px; height: 17px; flex-shrink: 0; }
+  button:hover:not(:disabled) { border-color: rgba(0, 101, 100, 0.45); }
+  @media (prefers-reduced-motion: no-preference) {
+    button:active:not(:disabled),
+    .suite:active {
+      transform: scale(0.97);
+    }
+  }
+  button:active:not(:disabled) { opacity: .82; }
+  button:disabled { opacity: .4; cursor: default; }
+  button.jade-cta {
+    background: var(--cx-jade);
+    color: #FFFFFF;
+    border-color: transparent;
+    font-weight: 600;
+    min-height: 44px;
+    padding: 10px 18px;
+    border-radius: 13px;
+    box-shadow: 0 2px 8px rgba(0, 101, 100, 0.24);
+  }
+  button.jade-cta:hover:not(:disabled) { background: #005352; }
+  button.sand-cta {
+    background: var(--cx-jade-soft);
+    color: var(--cx-jade-dark);
+    border-color: rgba(0, 101, 100, 0.20);
+    font-weight: 600;
+    min-height: 44px;
+    padding: 10px 16px;
+    border-radius: 13px;
+  }
+  button.sm {
+    font-size: .8rem;
+    font-weight: 600;
+    min-height: 34px;
+    padding: 5px 11px;
+    border-radius: 9px;
+    background: var(--cx-fill);
+    border-color: transparent;
+    color: var(--cx-ink);
+  }
+  button.sm:hover:not(:disabled) { background: rgba(118, 118, 128, 0.18); }
+  button.ios-link {
+    background: transparent;
+    border: 0;
+    color: var(--cx-jade);
+    font-weight: 600;
+    font-size: .96rem;
+    padding: 6px 10px;
+    min-height: 38px;
+    border-radius: 9px;
+  }
+  button.ios-link:hover:not(:disabled) { background: var(--cx-jade-soft); border: 0; }
+
+  /* Two-line Goal-First iOS Sync Buttons & Guide Sheet */
+  .cta-btn {
+    padding: 6px 14px;
+    min-height: 44px;
+    text-align: left;
+  }
+  .cta-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    line-height: 1.15;
+  }
+  .cta-main { font-size: .9rem; font-weight: 600; }
+  .cta-sub { font-size: .7rem; font-weight: 500; opacity: .82; margin-top: 1px; }
+  .guide-btn {
+    min-height: 44px;
+    padding: 6px 12px;
+    border-radius: 13px;
+    background: var(--cx-fill);
+    border-color: transparent;
+    color: var(--cx-jade-dark);
+    font-weight: 600;
+    font-size: .84rem;
+  }
+  .guide-btn:hover:not(:disabled) { background: rgba(0, 101, 100, 0.12); border-color: transparent; }
+
+  .guide-card {
+    background: var(--cx-fuselage);
+    border: 0.5px solid var(--cx-border);
+    border-radius: 14px;
+    padding: 13px 14px;
+    margin-top: 12px;
+    text-align: left;
+  }
+  .guide-card-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: .92rem;
+    font-weight: 700;
+    color: var(--cx-jade-dark);
+    margin-bottom: 9px;
+  }
+  .guide-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: .7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    background: var(--cx-jade);
+    color: #FFFFFF;
+  }
+  .guide-badge.alt { background: var(--cx-sand); color: #1C1C1E; }
+  .guide-steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .guide-steps li {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    font-size: .87rem;
+    line-height: 1.38;
+    color: var(--cx-ink);
+  }
+  .guide-num {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--cx-jade-soft);
+    color: var(--cx-jade-dark);
+    font-size: .76rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .guide-tip {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--cx-jade-soft);
+    color: var(--cx-jade-dark);
+    font-size: .82rem;
+    font-weight: 500;
+    line-height: 1.38;
+  }
+
+  /* Main 2-column iPadOS Split-View Workspace (Roomy Seat Map + Sleek Orders Sidebar) */
+  .workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 370px);
+    gap: 14px;
+    align-items: start;
+  }
+  .card {
+    background: var(--cx-surface);
+    border: 0.5px solid var(--cx-border);
+    border-radius: 18px;
+    padding: 14px;
+    box-shadow: var(--ios-shadow);
+    min-width: 0;
+  }
+  .map-scroll { min-height: 0; }
+
+  /* Full-Height Dual-Pane Independent Scrolling on iPad (Portrait & Landscape >= 768px) */
+  @media (min-width: 768px) {
+    html, body { height: 100dvh; overflow: hidden; }
+    body {
+      display: flex;
+      flex-direction: column;
+      padding-bottom: 0;
+    }
+    .shell {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: max(12px, env(safe-area-inset-bottom));
+    }
+    .workspace {
+      flex: 1;
+      min-height: 0;
+      align-items: stretch;
+    }
+    .map-card, .galley-card {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      height: 100%;
+    }
+    .map-scroll, .order-scroll {
+      flex: 1;
+      min-height: 0;
+      max-height: none;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(60, 60, 67, 0.22) transparent;
+    }
+  }
+
+  /* iPad Portrait (768px–1023px): Balanced Side-by-Side Split */
+  @media (min-width: 768px) and (max-width: 1023px) {
+    .workspace {
+      grid-template-columns: minmax(0, 1fr) minmax(245px, 285px);
+      gap: 12px;
+    }
+    .card { padding: 12px; }
+    .card-head { margin-bottom: 8px; }
+    button.sm { padding: 4px 8px; font-size: .76rem; }
+  }
+
+  /* iPhone / Narrow Viewports (< 768px): Stacked Flow */
+  @media (max-width: 767px) {
+    .workspace { grid-template-columns: 1fr; }
+    .galley-card { position: static; }
+  }
+
+  /* Compact density for 6-abreast (2-2-2) and 7-abreast (2-3-2) regional cabins on iPad */
+  .layout-2-2-2 .suite, .layout-2-3-2 .suite {
+    min-height: 70px;
+    padding: 6px 5px 5px;
+    border-radius: 9px;
+  }
+  .layout-2-3-2 .suite .no { font-size: .74rem; }
+  .layout-2-3-2 .suite .nm, .layout-2-3-2 .suite .order-line { font-size: .56rem; }
+  .layout-2-3-2 .lopa-row, .layout-2-3-2 .col-headers { gap: 3px; }
+  .layout-2-2-2 .lopa-row, .layout-2-2-2 .col-headers { gap: 4px; }
+
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+    flex-shrink: 0;
+  }
+  .card-title { font-size: 1.04rem; font-weight: 700; letter-spacing: -.015em; }
+
+  /* Native iOS Segmented Filter Bar */
+  .filter-bar {
+    display: flex;
+    gap: 2px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    background: var(--cx-fill);
+    border-radius: 10px;
+    padding: 3px;
+    margin-bottom: 12px;
+  }
+  .filter-bar::-webkit-scrollbar { display: none; }
+  .filter-chip {
+    flex: 1 0 auto;
+    min-height: 32px;
+    font-size: .8rem;
+    font-weight: 500;
+    padding: 5px 10px;
+    border-radius: 7.5px;
+    border: 0;
+    background: transparent;
+    color: var(--cx-muted);
+    transition: background .16s, color .16s, box-shadow .16s;
+  }
+  .filter-chip.active {
+    background: #FFFFFF;
+    color: var(--cx-jade-dark);
+    font-weight: 600;
+    box-shadow: var(--ios-seg-shadow);
+  }
+
+  /* Aircraft Fuselage LOPA Seat Map */
+  .fuselage {
+    background: var(--cx-fuselage);
+    border: 0.5px solid var(--cx-border);
+    border-radius: 26px 26px 18px 18px;
+    padding: 12px 10px 14px;
+    position: relative;
+  }
+  .col-headers {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    background: rgba(247, 248, 250, 0.94);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    display: grid;
+    gap: 5px;
+    text-align: center;
+    font-size: .74rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    color: var(--cx-muted);
+    padding: 4px 0 6px;
+    border-bottom: 1px solid var(--cx-border);
+    margin-bottom: 8px;
+  }
+  .lopa-row {
+    display: grid;
+    gap: 5px;
+    align-items: stretch;
+    margin-bottom: 6px;
+  }
+  .layout-1-2-1 .col-headers, .layout-1-2-1 .lopa-row { grid-template-columns: 1fr 24px 1fr 12px 1fr 24px 1fr; }
+  .layout-2-2-2 .col-headers, .layout-2-2-2 .lopa-row { grid-template-columns: 1fr 1fr 20px 1fr 10px 1fr 20px 1fr 1fr; }
+  .layout-2-3-2 .col-headers, .layout-2-3-2 .lopa-row { grid-template-columns: 1fr 1fr 20px 1fr 1fr 1fr 20px 1fr 1fr; }
+  .layout-2-2 .col-headers, .layout-2-2 .lopa-row { grid-template-columns: 1fr 1fr 28px 1fr 1fr; }
+
+  .center-divider {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+  .center-divider::before {
+    content: "";
+    width: 2px;
+    height: 68%;
+    border-radius: 999px;
+    background: linear-gradient(180deg, transparent 0%, rgba(193, 180, 154, 0.78) 22%, rgba(193, 180, 154, 0.78) 78%, transparent 100%);
+  }
+
+  .suite-gap {
+    border: 1px dashed var(--cx-border);
+    background: var(--cx-sand-tint);
+    border-radius: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: .64rem;
+    font-weight: 600;
+    letter-spacing: .04em;
+    color: var(--cx-muted);
+    text-transform: uppercase;
+    padding: 4px;
+    text-align: center;
+  }
+  .bulkhead-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    background: var(--cx-sand-tint);
+    border: 1px solid var(--cx-border);
+    border-radius: 8px;
+    padding: 5px 9px;
+    margin: 8px 0;
+    font-size: .69rem;
+    font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--cx-muted);
+  }
+  .door-badge {
+    padding: 1px 6px;
+    border-radius: 4px;
+    border: 1px solid var(--cx-sand);
+    font-size: .65rem;
+    color: var(--cx-ink);
+    background: var(--cx-surface);
+  }
+  .zone-label {
+    text-align: center;
+    font-size: .7rem;
+    font-weight: 600;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--cx-jade);
+    margin: 6px 0 6px;
+  }
+  .aisle-num {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: .72rem;
+    font-weight: 600;
+    color: var(--cx-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .galley-void {
+    grid-column: 1 / span 5;
+    border: 1px dashed var(--cx-border);
+    background: var(--cx-sand-tint);
+    border-radius: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: .68rem;
+    font-weight: 600;
+    letter-spacing: .05em;
+    color: var(--cx-muted);
+    text-transform: uppercase;
+    padding: 6px;
+  }
+  .galley-void.rev { grid-column: 3 / span 5; }
+  .fuselage.reversed { border-radius: 18px 18px 26px 26px; }
+  .fuselage.reversed .suite.col-A { border-left-width: 1.5px; border-right-width: 3px; }
+  .fuselage.reversed .suite.col-K { border-right-width: 1.5px; border-left-width: 3px; }
+  button.sm.active {
+    background: #006564;
+    color: #FFFFFF;
+    border-color: #006564;
+    font-weight: 600;
+  }
+
+  /* Suite Tile (iPadOS Tactile Card for full passenger & order info) */
+  .suite {
+    position: relative;
+    min-height: 80px;
+    border-radius: 12px;
+    border: 1px solid var(--cx-seat-border);
+    background: var(--cx-surface);
+    color: var(--cx-ink);
+    padding: 8px 8px 7px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    text-align: left;
+    cursor: pointer;
+    overflow: hidden;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    transition: transform .12s, box-shadow .15s, border-color .15s, background .15s;
+  }
+  /* Subtle Aria Suite angled shell & privacy door trim */
+  .suite::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: var(--cx-sand);
+    opacity: .65;
+  }
+  .suite.col-A { border-left-width: 3px; }
+  .suite.col-K { border-right-width: 3px; }
+  .suite.col-D { margin-right: 1px; }
+  .suite.col-G { margin-left: 1px; }
+
+  .suite .top-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    width: 100%;
+  }
+  .suite .no {
+    font-weight: 700;
+    font-size: .8rem;
+    letter-spacing: .01em;
+    font-variant-numeric: tabular-nums;
+  }
+  .suite .tier-dot {
+    font-size: .56rem;
+    font-weight: 700;
+    padding: 0 3px;
+    border-radius: 3px;
+    background: rgba(193, 180, 154, 0.35);
+    color: var(--cx-ink);
+  }
+  .suite .tier-dot.dm { background: #1C2626; color: #DCD3BC; }
+  .suite .tier-dot.go { background: #B59449; color: #FFFFFF; }
+  .suite .nm {
+    font-size: .64rem;
+    line-height: 1.18;
+    color: var(--cx-muted);
+    margin-top: 2px;
+    width: 100%;
+    word-break: break-word;
+  }
+  .suite .state-tag {
+    font-size: .58rem;
+    font-weight: 700;
+    letter-spacing: .02em;
+    margin-top: 3px;
+  }
+  .suite .order-line {
+    font-size: .6rem;
+    line-height: 1.22;
+    color: var(--cx-jade-dark);
+    margin-top: 2px;
+    width: 100%;
+    white-space: normal;
+    word-break: break-word;
+  }
+
+  /* Suite States: Cathay Jade for Waiting, Warm Amber ✓ for Served */
+  .suite.occ { border-color: rgba(60, 60, 67, 0.32); }
+  .suite.ordered {
+    background: rgba(0, 101, 100, 0.09);
+    border-color: var(--cx-jade);
+    box-shadow: 0 1px 4px rgba(0, 101, 100, 0.14);
+  }
+  .suite.ordered::before { background: var(--cx-jade); height: 4px; opacity: 1; }
+  .suite.ordered .no { color: var(--cx-jade-dark); }
+  .suite.ordered .nm { color: var(--cx-ink); font-weight: 500; }
+  .suite.ordered .order-line { color: var(--cx-jade-dark); font-weight: 500; }
+
+  .suite.served {
+    background: #FFF8EB;
+    border-color: rgba(217, 119, 6, 0.55);
+    border-style: solid;
+  }
+  .suite.served::before { background: #D97706; height: 3px; opacity: .9; }
+  .suite.served .no { color: #92400E; opacity: .85; }
+  .suite.served .nm { opacity: .72; }
+  .suite.served .state-tag { color: #B45309; }
+  .suite.served .order-line {
+    color: #92400E;
+    text-decoration: line-through;
+    opacity: .62;
+  }
+  .suite .seat-check-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    min-height: 22px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1.8px solid var(--cx-jade);
+    background: #FFFFFF;
+    color: transparent;
+    font-size: .68rem;
+    font-weight: 800;
+    flex-shrink: 0;
+    cursor: pointer;
+    z-index: 2;
+  }
+  /* Expanded invisible 38x38px touch target for effortless iPad tapping */
+  .suite .seat-check-btn::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
+  }
+  .suite .seat-check-btn.is-done {
+    border-color: #D97706;
+    background: #D97706;
+    color: #FFFFFF;
+  }
+
+  .suite.allergy {
+    box-shadow: inset 0 0 0 1.5px var(--cx-saffron);
+    border-color: var(--cx-saffron);
+  }
+  .suite.dimmed { opacity: .24; }
+
+  .legend {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: .76rem;
+    color: var(--cx-muted);
+    margin-top: 10px;
+    justify-content: center;
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 4px; }
+  .swatch { width: 11px; height: 11px; border-radius: 3px; display: inline-block; border: 1.5px solid var(--cx-seat-border); background: #FFFFFF; }
+  .swatch.ord { background: rgba(0, 101, 100, 0.14); border-color: var(--cx-jade); }
+  .swatch.srv { background: #FFF8EB; border-color: #D97706; }
+  .swatch.alg { border-color: var(--cx-saffron); box-shadow: inset 0 0 0 1px var(--cx-saffron); }
+
+  /* Native iOS Orders Panel (Segmented Switch + 2-Line List Rows + Meal Count) */
+  .order-seg {
+    display: flex;
+    gap: 2px;
+    background: var(--cx-fill);
+    border-radius: 10px;
+    padding: 3px;
+    margin-bottom: 10px;
+  }
+  .order-seg-btn {
+    flex: 1;
+    min-height: 32px;
+    padding: 5px 10px;
+    border-radius: 7.5px;
+    border: 0;
+    background: transparent;
+    color: var(--cx-muted);
+    font-size: .82rem;
+    font-weight: 500;
+    transition: background .16s, color .16s, box-shadow .16s;
+  }
+  .order-seg-btn.active {
+    background: #FFFFFF;
+    color: var(--cx-jade-dark);
+    font-weight: 600;
+    box-shadow: var(--ios-seg-shadow);
+  }
+
+  .order-scroll {
+    max-height: calc(100dvh - 255px);
+    min-height: 260px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .order-list {
+    display: flex;
+    flex-direction: column;
+  }
+  .order-row {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 11px 4px;
+    border-bottom: 0.5px solid var(--cx-hairline);
+    cursor: pointer;
+    transition: background .12s;
+    border-radius: 10px;
+  }
+  .order-row:last-child { border-bottom: 0; }
+  .order-row:hover { background: var(--cx-jade-soft); }
+  .order-row:active { background: rgba(0, 101, 100, 0.13); }
+
+  .order-seat {
+    width: 46px;
+    min-height: 36px;
+    border-radius: 10px;
+    background: var(--cx-jade-soft);
+    border: 1px solid var(--cx-jade);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: .86rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--cx-jade-dark);
+    flex-shrink: 0;
+  }
+  .order-row.has-allergy .order-seat {
+    border-color: var(--cx-saffron);
+    color: var(--cx-saffron);
+    background: rgba(194, 38, 46, 0.06);
+  }
+  .order-row.is-served .order-seat {
+    background: #FFF8EB;
+    border-color: rgba(217, 119, 6, 0.55);
+    color: #92400E;
+    opacity: .8;
+  }
+
+  .order-body { flex: 1; min-width: 0; }
+  .order-primary {
+    font-size: .9rem;
+    font-weight: 600;
+    color: var(--cx-ink);
+    line-height: 1.3;
+    word-break: break-word;
+  }
+  .order-drink { font-weight: 400; color: var(--cx-muted); }
+  .order-row.is-served .order-primary {
+    text-decoration: line-through;
+    color: var(--cx-muted);
+    opacity: .68;
+  }
+  .order-meta {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+    font-size: .77rem;
+    color: var(--cx-muted);
+    margin-top: 2px;
+    line-height: 1.25;
+  }
+  .order-tier {
+    padding: 0 5px;
+    border-radius: 4px;
+    font-size: .65rem;
+    font-weight: 700;
+    background: var(--cx-fill);
+    color: var(--cx-ink);
+  }
+  .order-note {
+    font-size: .75rem;
+    color: var(--cx-muted);
+    margin-top: 2px;
+    line-height: 1.28;
+  }
+  .order-note.allergy-note { color: var(--cx-saffron); font-weight: 600; }
+
+  .tally-list {
+    display: flex;
+    flex-direction: column;
+    background: var(--cx-fuselage);
+    border: 0.5px solid var(--cx-border);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .tally-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border-bottom: 0.5px solid var(--cx-hairline);
+    font-size: .92rem;
+    font-weight: 500;
+  }
+  .tally-item:last-child { border-bottom: 0; }
+  .tally-qty {
+    min-width: 34px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--cx-jade-soft);
+    color: var(--cx-jade-dark);
+    font-weight: 700;
+    font-size: .86rem;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  button.serve-btn {
+    font-size: .79rem;
+    min-height: 34px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-weight: 600;
+    background: var(--cx-fill);
+    border-color: transparent;
+    flex-shrink: 0;
+  }
+  button.serve-btn.done {
+    border-color: rgba(217, 119, 6, 0.35);
+    color: #B45309;
+    background: #FFF8EB;
+  }
+
+  /* Native iPadOS Form Sheet Modals (with modern top-layer entry transition) */
+  dialog {
+    border-radius: 22px;
+    border: 0.5px solid var(--cx-border);
+    background: var(--cx-surface);
+    color: var(--cx-ink);
+    padding: 16px 20px max(20px, env(safe-area-inset-bottom));
+    width: min(520px, 94vw);
+    max-height: 90dvh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.24), 0 2px 8px rgba(0, 0, 0, 0.08);
+    opacity: 0;
+    transition-property: opacity, transform, display, overlay;
+    transition-duration: .24s;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    transition-behavior: allow-discrete;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    dialog { transform: translateY(16px) scale(0.97); }
+  }
+  dialog[open] {
+    opacity: 1;
+    @starting-style { opacity: 0; }
+    @media (prefers-reduced-motion: no-preference) {
+      transform: translateY(0) scale(1);
+      @starting-style { transform: translateY(16px) scale(0.97); }
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    dialog { transition-duration: .1s; }
+  }
+  dialog::before {
+    content: "";
+    display: block;
+    width: 38px;
+    height: 4.5px;
+    border-radius: 999px;
+    background: rgba(60, 60, 67, 0.22);
+    margin: -4px auto 12px;
+  }
+  dialog.seat-modal {
+    width: min(760px, 95vw);
+    padding: 12px 18px max(14px, env(safe-area-inset-bottom));
+  }
+  dialog.seat-modal::before { margin: -2px auto 8px; }
+  dialog.seat-modal label.field-lbl {
+    margin: 9px 0 4px;
+    font-size: .7rem;
+  }
+  dialog.seat-modal input[type=text] {
+    padding: 8px 11px;
+    min-height: 38px;
+    border-radius: 10px;
+  }
+  .dlg-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 10px;
+    align-items: end;
+    margin-top: 8px;
+  }
+  .dlg-row label.field-lbl { margin-top: 0 !important; }
+  .dlg-note-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 10px;
+    align-items: end;
+    margin-top: 9px;
+  }
+  .dlg-note-row label.field-lbl { margin-top: 0 !important; }
+  .dlg-note-row .ios-switch-row {
+    margin-top: 0;
+    padding: 4px 10px;
+    min-height: 38px;
+    gap: 8px;
+    border-radius: 10px;
+    font-size: .84rem;
+    white-space: nowrap;
+  }
+  .dlg-note-row .ios-switch { width: 44px; height: 26px; }
+  .dlg-note-row .ios-switch::after { width: 22px; height: 22px; }
+  .dlg-note-row .ios-switch:checked::after { transform: translateX(18px); }
+
+  dialog.seat-modal .choice-grid { gap: 5px; }
+  .dlg-split {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    gap: 14px;
+    align-items: start;
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 0.5px solid var(--cx-hairline);
+  }
+  .dlg-split label.field-lbl { margin: 0 0 5px; }
+  .dlg-split-col + .dlg-split-col {
+    padding-left: 14px;
+    border-left: 0.5px solid var(--cx-hairline);
+  }
+  dialog.seat-modal .meal-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+  dialog.seat-modal .drink-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+  }
+  dialog.seat-modal .choice-btn {
+    min-height: 36px;
+    padding: 6px 10px;
+    border-radius: 9px;
+    font-size: .82rem;
+    line-height: 1.2;
+  }
+  dialog.seat-modal .tier-grid {
+    display: inline-flex;
+    gap: 4px;
+    flex-wrap: nowrap;
+  }
+  dialog.seat-modal .tier-grid .choice-btn {
+    min-height: 38px;
+    min-width: 44px;
+    padding: 5px 10px;
+    font-weight: 600;
+  }
+  dialog.seat-modal .btns { margin-top: 12px; gap: 7px; }
+  dialog.seat-modal .btns button { min-height: 40px; padding: 8px 14px; }
+  @media (max-width: 600px) {
+    .dlg-row, .dlg-note-row { grid-template-columns: 1fr; }
+    .dlg-split { grid-template-columns: 1fr; gap: 10px; }
+    .dlg-split-col + .dlg-split-col { padding-left: 0; border-left: 0; }
+  }
+
+  dialog.qr-modal { width: min(500px, 94vw); text-align: center; }
+  dialog:modal { overscroll-behavior: contain; }
+  dialog::backdrop {
+    background: rgba(0, 0, 0, 0);
+    -webkit-backdrop-filter: blur(0px);
+    backdrop-filter: blur(0px);
+    overflow: hidden;
+    overscroll-behavior: contain;
+    transition-property: background-color, backdrop-filter, display, overlay;
+    transition-duration: .24s;
+    transition-timing-function: ease-out;
+    transition-behavior: allow-discrete;
+  }
+  dialog[open]::backdrop {
+    background: rgba(0, 0, 0, 0.34);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    @starting-style {
+      background: rgba(0, 0, 0, 0);
+      -webkit-backdrop-filter: blur(0px);
+      backdrop-filter: blur(0px);
+    }
+  }
+  dialog h1 { font-size: 1.18rem; font-weight: 700; letter-spacing: -.015em; margin: 0 0 4px; color: var(--cx-ink); }
+  dialog label.field-lbl {
+    display: block;
+    font-size: .74rem;
+    margin: 14px 0 6px;
+    font-weight: 600;
+    color: var(--cx-muted);
+    text-transform: uppercase;
+    letter-spacing: .04em;
+  }
+  input[type=text] {
+    font-family: inherit;
+    font-size: 1rem; /* 16px prevents iPadOS / iOS Safari auto-zoom on focus */
+    padding: 11px 13px;
+    border-radius: 12px;
+    border: 1px solid transparent;
+    background: var(--cx-fill);
+    color: var(--cx-ink);
+    width: 100%;
+    transition: border-color .15s, background .15s, box-shadow .15s;
+  }
+  input[type=text]:focus {
+    outline: none;
+    background: #FFFFFF;
+    border-color: var(--cx-jade);
+    box-shadow: 0 0 0 3px rgba(0, 101, 100, 0.16);
+  }
+
+  /* Native iOS UISwitch for Allergy Alert */
+  .ios-switch-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 14px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: var(--cx-fuselage);
+    border: 0.5px solid var(--cx-border);
+    cursor: pointer;
+    font-weight: 600;
+    font-size: .92rem;
+  }
+  .ios-switch {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 50px;
+    height: 30px;
+    border-radius: 999px;
+    background: rgba(120, 120, 128, 0.28);
+    position: relative;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background .2s ease;
+  }
+  .ios-switch::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.22);
+    transition: transform .2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .ios-switch:checked { background: var(--cx-saffron); }
+  .ios-switch:checked::after { transform: translateX(20px); }
+
+  .choice-grid { display: flex; flex-wrap: wrap; gap: 7px; }
+  .choice-btn {
+    min-height: 38px;
+    padding: 7px 13px;
+    border-radius: 11px;
+    font-size: .87rem;
+    font-weight: 500;
+    border: 0.5px solid var(--cx-border);
+    background: var(--cx-fuselage);
+    color: var(--cx-ink);
+  }
+  .choice-btn.selected {
+    background: var(--cx-jade);
+    color: #FFFFFF;
+    border-color: transparent;
+    font-weight: 600;
+    box-shadow: 0 2px 6px rgba(0, 101, 100, 0.24);
+  }
+
+  dialog .btns { display: flex; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
+
+  /* QR & Scanner visuals */
+  .qr-mode-tabs {
+    display: inline-flex;
+    border: 1px solid var(--cx-border);
+    background: var(--cx-fuselage);
+    border-radius: 999px;
+    padding: 3px;
+    gap: 3px;
+    margin: 6px auto;
+  }
+  .qr-mode-tab {
+    border: 0;
+    background: transparent;
+    color: var(--cx-muted);
+    padding: 6px 13px;
+    border-radius: 999px;
+    font-size: .82rem;
+    font-weight: 600;
+  }
+  .qr-mode-tab.active {
+    background: #006564;
+    color: #FFFFFF;
+  }
+
+  .qr-box {
+    background: #FFFFFF;
+    border-radius: 16px;
+    padding: 18px;
+    width: min(340px, 84vw);
+    aspect-ratio: 1;
+    margin: 10px auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid var(--cx-sand);
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
+  }
+  .qr-box svg { width: 100%; height: 100%; display: block; }
+  .video-wrap {
+    position: relative;
+    width: min(320px, 84vw);
+    margin: 10px auto;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #0c1414;
+    aspect-ratio: 1;
+    border: 2.5px solid var(--cx-jade);
+    transition: border-color .15s;
+  }
+  .video-wrap.locked {
+    border-color: #16a34a;
+    box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.25);
+  }
+  .video-wrap video { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .2s; }
+  /* Dedicated QR Scanner reticle overlay (corner brackets + sweep line) */
+  .scan-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: inset 0 0 0 34px rgba(0, 20, 20, 0.44);
+  }
+  .scan-frame {
+    position: relative;
+    width: 74%;
+    height: 74%;
+  }
+  .scan-frame::before, .scan-frame::after,
+  .scan-corners::before, .scan-corners::after {
+    content: "";
+    position: absolute;
+    width: 26px;
+    height: 26px;
+    border-color: #2EE5D0;
+    border-style: solid;
+    transition: border-color .15s;
+  }
+  .video-wrap.locked .scan-frame::before,
+  .video-wrap.locked .scan-frame::after,
+  .video-wrap.locked .scan-corners::before,
+  .video-wrap.locked .scan-corners::after {
+    border-color: #4ade80;
+  }
+  .scan-frame::before { top: 0; left: 0; border-width: 4px 0 0 4px; border-top-left-radius: 8px; }
+  .scan-frame::after { top: 0; right: 0; border-width: 4px 4px 0 0; border-top-right-radius: 8px; }
+  .scan-corners::before { bottom: 0; left: 0; border-width: 0 0 4px 4px; border-bottom-left-radius: 8px; }
+  .scan-corners::after { bottom: 0; right: 0; border-width: 0 4px 4px 0; border-bottom-right-radius: 8px; }
+  .scan-line {
+    position: absolute;
+    left: 6px;
+    right: 6px;
+    height: 2.5px;
+    background: linear-gradient(90deg, transparent, #2EE5D0, transparent);
+    box-shadow: 0 0 8px #2EE5D0;
+    animation: qr-sweep 2s ease-in-out infinite;
+  }
+  .scan-controls {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin: 8px auto 4px;
+  }
+  .scan-controls button.active {
+    background: #006564;
+    color: #fff;
+    border-color: #006564;
+  }
+  @keyframes qr-sweep {
+    0%, 100% { top: 8%; opacity: .75; }
+    50% { top: 90%; opacity: 1; }
+  }
+
+  /* Styled native <progress> per Modern Web Guidance */
+  .progress-wrap { margin: 10px auto; max-width: 310px; text-align: left; }
+  .progress-head { display: flex; justify-content: space-between; font-size: .83rem; font-weight: 600; margin-bottom: 4px; }
+  progress {
+    appearance: none;
+    border: 0 solid;
+    overflow: clip;
+    width: 100%;
+    height: 11px;
+    --progress-radius: 999px;
+    border-radius: var(--progress-radius);
+    background: var(--cx-border);
+  }
+  progress::-webkit-progress-bar { background: transparent; }
+  progress::-webkit-progress-value {
+    background: #006564;
+    border-radius: var(--progress-radius);
+    transition: inline-size 0.18s;
+  }
+  progress::-moz-progress-bar {
+    background: #006564;
+    border-radius: var(--progress-radius);
+    transition: inline-size 0.18s;
+  }
+
+  .banner {
+    padding: 11px 14px;
+    border-radius: 11px;
+    font-size: .9rem;
+    margin-bottom: 12px;
+    border: 1.5px solid var(--cx-jade);
+    background: var(--cx-jade-soft);
+    font-weight: 600;
+    text-align: left;
+  }
+  .err { color: var(--cx-saffron); font-size: .86rem; margin-top: 6px; font-weight: 500; }
+  .muted { font-size: .83rem; color: var(--cx-muted); }
+  .hidden { display: none !important; }
 </style>
 </head>
 <body>
-<h1>Cabin Service Live Demo — WebRTC edition</h1>
-<p class="sub">The server only does the <strong>introductions</strong> (signalling): it matches the join code and passes the WebRTC handshake between devices. After pairing, passenger data travels <strong>directly between devices over WebRTC</strong> — pair on the ground with Wi-Fi/data, and sync keeps working in flight with no internet, as long as both devices stay on the same local network. If a direct channel can't open, the demo falls back to relaying via the server and the status below says so.</p>
 
-<div class="card" id="pairCard">
-  <div class="row">
-    <div>
-      <strong>Host a session</strong>
-      <p style="margin:.4em 0">This device becomes the host. A join code appears here.</p>
-      <button class="primary" id="hostBtn">Start as Host</button>
-      <div id="hostCode" class="hidden" style="margin-top:10px">
-        <div style="font-size:.85rem; opacity:.75">Tell the other device this code:</div>
-        <div class="code" id="codeText">------</div>
+<header class="masthead">
+  <div class="masthead-inner">
+    <div class="brand">
+      <img class="wing-mark" src="/logo.png" alt="Cathay Pacific logo">
+      <div>
+        <div class="brand-title">Cabin service seat chart</div>
+        <div class="brand-sub" id="aircraftSub">77J · B777-300ER · 45J (1-2-1)</div>
       </div>
     </div>
-    <div>
-      <strong>Join a session</strong>
-      <p style="margin:.4em 0">Type the 6-digit code shown on the host device.</p>
-      <input class="codein" id="joinCode" inputmode="numeric" autocomplete="off" placeholder="000 000" maxlength="7">
-      <div style="height:8px"></div>
-      <button class="primary" id="joinBtn">Join</button>
-      <div class="err" id="joinErr"></div>
-    </div>
-  </div>
-  <div style="margin-top:12px">
-    <span class="pill" id="connPill">Not connected</span>
-    <span class="pill" id="rolePill">No session</span>
-    <span class="pill" id="transportPill">Transport: —</span>
-    <span class="pill" id="membersPill">Devices: —</span>
-  </div>
-</div>
 
-<div class="row">
-  <div class="card">
-    <strong>Business Class — seat map</strong>
-    <span style="float:right"><button id="manifestBtn" disabled>Load sample manifest</button> <button id="clearBtn" disabled>Clear all</button></span>
-    <div style="height:10px"></div>
-    <div class="cabin" id="cabin"></div>
-    <p style="font-size:.82rem; opacity:.75; margin-bottom:0">Tap a seat to add or edit the passenger in a pop-up. Blue = has an order · Green = served · Red outline = allergy flag.</p>
-  </div>
-  <div>
-    <div class="card">
-      <strong>Galley prep list</strong>
-      <table><thead><tr><th>Seat</th><th>Passenger</th><th>Meal</th><th>Drink</th><th></th></tr></thead><tbody id="galley"></tbody></table>
-      <p id="galleyEmpty" style="opacity:.6; font-size:.9rem">No orders yet.</p>
-    </div>
-    <div class="card">
-      <strong>Sync log</strong>
-      <div id="log"></div>
+    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap">
+      <select class="aircraft-select" id="aircraftSelect" aria-label="Select aircraft configuration"></select>
     </div>
   </div>
-</div>
+</header>
 
-<dialog id="dlg">
+<main class="shell">
+  <div class="action-card">
+    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap">
+      <div class="meal-seg" role="tablist" aria-label="Meal service">
+        <button type="button" class="meal-seg-btn active" id="svc1Btn" role="tab" aria-selected="true">1st Meal</button>
+        <button type="button" class="meal-seg-btn" id="svc2Btn" role="tab" aria-selected="false">2nd Meal</button>
+      </div>
+      <div class="status-pills">
+        <span class="pill" id="netPill">Checking…</span>
+        <span class="pill on" id="savePill">✓ Saved offline</span>
+      </div>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center">
+      <button type="button" class="jade-cta cta-btn" id="receiveOrdersBtn">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/></svg>
+        <span class="cta-stack">
+          <span class="cta-main" id="receiveBtnMain">Receive Orders</span>
+          <span class="cta-sub" id="receiveBtnSub">Scan QR</span>
+        </span>
+      </button>
+      <button type="button" class="sand-cta cta-btn" id="sendOrdersBtn">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3z"/><path d="M17 17h4v4h-4z"/></svg>
+        <span class="cta-stack">
+          <span class="cta-main" id="sendBtnMain">Send Orders</span>
+          <span class="cta-sub" id="sendBtnSub">Show QR</span>
+        </span>
+      </button>
+      <button type="button" class="guide-btn" id="guideBtn" aria-label="How to sync guide">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        Guide
+      </button>
+    </div>
+  </div>
+
+  <div id="syncBanner" class="banner hidden" role="status" aria-live="polite"></div>
+
+  <div class="workspace">
+    <!-- Left Column: Business Class LOPA Seat Map -->
+    <section class="card map-card" aria-label="Business Class Seat Map">
+      <div class="card-head">
+        <span class="card-title">Seat Map</span>
+        <div style="display:flex; gap:5px; flex-wrap:wrap">
+          <button type="button" class="sm" id="reverseViewBtn">⇅ Reverse</button>
+          <button type="button" class="sm" id="manifestSampleBtn">Sample</button>
+          <button type="button" class="sm" id="manifestFullBtn">Full</button>
+          <button type="button" class="sm" id="backupBtn">Backup</button>
+          <button type="button" class="sm" id="clearBtn">Clear</button>
+        </div>
+      </div>
+
+      <div class="filter-bar" id="filterBar" role="group" aria-label="Filter cabin side">
+        <button type="button" class="filter-chip" id="filterRightBtn" data-zone="right">Right</button>
+        <button type="button" class="filter-chip active" id="filterAllBtn" data-zone="all">All</button>
+        <button type="button" class="filter-chip" id="filterLeftBtn" data-zone="left">Left</button>
+      </div>
+
+      <div class="map-scroll" id="mapScroll">
+        <div class="fuselage" id="fuselageBox">
+        <div class="col-headers" id="colHeaders" aria-hidden="true">
+          <span>A</span><span></span><span>D</span><span>G</span><span></span><span>K</span>
+        </div>
+        <div id="cabinStack">
+          <div id="fwdSection">
+            <div class="bulkhead-bar" id="fwdGalleyBar">
+              <span class="door-badge">1L</span>
+              <span>Galley</span>
+              <span class="door-badge">1R</span>
+            </div>
+            <div class="zone-label" id="fwdZoneLabel">Forward Cabin · 11–18</div>
+            <div id="fwdGrid"></div>
+          </div>
+
+          <div class="bulkhead-bar" id="midGalleyBar">
+            <span class="door-badge">2L</span>
+            <span>Mid Galley</span>
+            <span class="door-badge">2R</span>
+          </div>
+
+          <div id="aftSection">
+            <div class="zone-label" id="aftZoneLabel">Aft Cabin · 19–23</div>
+            <div id="aftGrid"></div>
+          </div>
+        </div>
+      </div>
+
+        <div class="legend">
+          <span><i class="swatch"></i> Open</span>
+          <span><i class="swatch ord"></i> Waiting</span>
+          <span><i class="swatch srv"></i> Served</span>
+          <span><i class="swatch alg"></i> Remarks</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: Clean iPadOS Orders & Meal Count Panel -->
+    <section class="card galley-card" aria-label="Orders and Meal Count">
+      <div class="card-head" style="margin-bottom:10px">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap">
+          <span class="card-title">Orders</span>
+          <span class="pill on hidden" id="lastSyncPill"></span>
+        </div>
+        <span class="muted" id="galleyStats">0 / 45</span>
+      </div>
+
+      <div class="order-seg" role="tablist" aria-label="Orders view">
+        <button type="button" class="order-seg-btn active" id="tabOrdersBtn" role="tab" aria-selected="true">Orders</button>
+        <button type="button" class="order-seg-btn" id="tabTallyBtn" role="tab" aria-selected="false">Meal Count</button>
+      </div>
+
+      <div id="ordersPanel" class="order-scroll">
+        <div id="galley" class="order-list"></div>
+        <p id="galleyEmpty" class="muted" style="margin:18px 0 6px; text-align:center">No orders yet. Tap a seat to start.</p>
+      </div>
+
+      <div id="tallyPanel" class="order-scroll hidden">
+        <div id="mealTally" class="tally-list"></div>
+        <p id="tallyEmpty" class="muted hidden" style="margin:18px 0 6px; text-align:center">No pending meals to plate.</p>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- Suite Order Dialog (Compact At-a-Glance, No Scrolling) -->
+<dialog id="dlg" class="seat-modal" closedby="any" aria-labelledby="dlgTitle">
   <form method="dialog">
-    <strong id="dlgTitle" style="font-size:1.1rem">Seat</strong>
-    <label>Passenger name (as printed on the manifest)</label>
-    <input type="text" id="fName" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. TAN, Mei Ling">
-    <label>Meal</label>
-    <select id="fMeal"><option value="">—</option><option>Beef rendang</option><option>Grilled salmon</option><option>Chicken rice</option><option>Vegetarian pasta</option><option>No meal</option></select>
-    <label>Drink</label>
-    <select id="fDrink"><option value="">—</option><option>Champagne</option><option>Red wine</option><option>White wine</option><option>Orange juice</option><option>Sparkling water</option><option>Teh tarik</option><option>Coffee</option></select>
-    <label>Galley note</label>
-    <input type="text" id="fNote" autocomplete="off" placeholder="Optional">
-    <label style="display:flex; gap:8px; align-items:center; margin-top:12px"><input type="checkbox" id="fAllergy" style="width:18px;height:18px"> Allergy / special attention flag</label>
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap">
+      <div style="display:flex; align-items:baseline; gap:8px">
+        <h1 id="dlgTitle" style="margin:0">Seat</h1>
+        <span class="muted" id="dlgZoneHint"></span>
+      </div>
+      <div class="meal-seg" role="tablist" aria-label="Seat meal service">
+        <button type="button" class="meal-seg-btn active" id="dlgSvc1Btn" style="min-height:30px;padding:4px 12px;font-size:.8rem" role="tab" aria-selected="true">1st Meal</button>
+        <button type="button" class="meal-seg-btn" id="dlgSvc2Btn" style="min-height:30px;padding:4px 12px;font-size:.8rem" role="tab" aria-selected="false">2nd Meal</button>
+      </div>
+    </div>
+
+    <div class="dlg-row">
+      <div>
+        <label class="field-lbl" for="fName">Name</label>
+        <input type="text" id="fName" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. WONG, Ka Yan">
+      </div>
+      <div>
+        <label class="field-lbl">Tier</label>
+        <div class="tier-grid" id="tierChoices"></div>
+      </div>
+    </div>
+
+    <div class="dlg-split">
+      <div class="dlg-split-col">
+        <label class="field-lbl">Meal</label>
+        <div class="meal-grid" id="mealChoices"></div>
+      </div>
+      <div class="dlg-split-col">
+        <label class="field-lbl">Drink</label>
+        <div class="drink-grid" id="drinkChoices"></div>
+      </div>
+    </div>
+
+    <div class="dlg-note-row">
+      <div>
+        <label class="field-lbl" for="fNote">Note</label>
+        <input type="text" id="fNote" autocomplete="off" placeholder="Optional">
+      </div>
+      <label class="ios-switch-row">
+        <span>Flag remarks</span>
+        <input type="checkbox" class="ios-switch" id="fAllergy">
+      </label>
+    </div>
+
     <div class="btns">
-      <button type="button" class="primary" id="saveBtn">Save &amp; sync</button>
-      <button type="button" id="servedBtn">Mark served</button>
-      <button type="button" id="clearSeatBtn">Clear seat</button>
+      <button type="button" class="jade-cta" id="saveBtn" style="flex:1">Save</button>
+      <button type="button" class="sand-cta" id="servedBtn">Served</button>
+      <button type="button" id="clearSeatBtn">Clear</button>
       <button type="button" id="cancelBtn">Cancel</button>
     </div>
   </form>
 </dialog>
 
+<!-- Show QR Modal -->
+<dialog id="showQrDlg" class="qr-modal" closedby="any" aria-labelledby="showQrTitle">
+  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px">
+    <h1 id="showQrTitle" style="margin:0">Show QR</h1>
+    <button type="button" class="ios-link" id="showQrCloseBtn">Done</button>
+  </div>
+  <p class="muted" id="showQrHint" style="margin:6px 0 6px">Hold up to the camera.</p>
+
+  <div class="qr-box" id="qrBox"></div>
+  <div class="muted" id="qrFrameInfo" style="font-weight:600">—</div>
+</dialog>
+
+<!-- Receive / Scan QR Modal (Continuous Galley Scanner + Fountain Progress Bar) -->
+<dialog id="scanQrDlg" class="qr-modal" closedby="any" aria-labelledby="scanQrTitle">
+  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px">
+    <h1 id="scanQrTitle" style="margin:0">Scan QR</h1>
+    <button type="button" class="ios-link" id="scanQrCloseBtn">Done</button>
+  </div>
+  <p class="muted" id="scanQrHint" style="margin:6px 0 10px">Point camera at the QR code.</p>
+
+  <div id="scanBanner" class="banner hidden" role="status" aria-live="polite"></div>
+
+  <div id="videoWrap" class="video-wrap hidden">
+    <video id="qrVideo" autoplay playsinline muted></video>
+    <div class="scan-overlay" aria-hidden="true">
+      <div class="scan-frame">
+        <div class="scan-corners"></div>
+        <div class="scan-line"></div>
+      </div>
+    </div>
+  </div>
+  <div id="scanControls" class="scan-controls hidden">
+    <button type="button" class="sm active" id="zoom1Btn">1×</button>
+    <button type="button" class="sm" id="zoom2Btn">2× Zoom</button>
+    <button type="button" class="sm" id="flipCamBtn">Flip Camera</button>
+    <button type="button" class="sm hidden" id="torchBtn">Light</button>
+  </div>
+  <canvas id="qrScanCanvas" class="hidden"></canvas>
+
+  <div id="progressWrap" class="progress-wrap hidden">
+    <div class="progress-head">
+      <span id="fountainProgressLabel">Scanning QR…</span>
+      <span id="fountainProgressPct">0%</span>
+    </div>
+    <progress id="fountainProgress" max="100" value="0" aria-labelledby="fountainProgressLabel"></progress>
+  </div>
+
+  <div style="margin-top:10px; display:flex; gap:8px; justify-content:center; flex-wrap:wrap">
+    <button type="button" class="sand-cta hidden" id="photoScanBtn">Scan from Photo</button>
+  </div>
+  <input type="file" id="qrFileInput" accept="image/*" capture="environment" class="hidden">
+  <div class="err" id="scanErr"></div>
+
+  <details style="margin-top:14px; text-align:left; font-size:.84rem">
+    <summary style="cursor:pointer; color:var(--cx-muted)">Testing without a camera? Copy or paste sync code</summary>
+    <div style="margin-top:8px; display:flex; gap:6px">
+      <button type="button" class="sm" id="copyMyStateBtn">Copy this device's code</button>
+    </div>
+    <div style="margin-top:8px; display:flex; gap:6px">
+      <input type="text" id="pasteSyncInput" autocomplete="off" placeholder="Paste sync code here">
+      <button type="button" class="sm jade-cta" id="applyPasteBtn">Merge</button>
+    </div>
+  </details>
+</dialog>
+
+<!-- Offline Backup & Restore Modal -->
+<dialog id="backupDlg" closedby="any" aria-labelledby="backupTitle">
+  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px">
+    <h1 id="backupTitle" style="margin:0">Offline Backup &amp; Recovery</h1>
+    <button type="button" class="ios-link" id="backupCloseBtn">Done</button>
+  </div>
+  <p class="muted" style="margin:6px 0 12px">All orders are auto-saved in dual device storage (localStorage + IndexedDB). You can also restore your last snapshot or save a backup file to your device.</p>
+
+  <div id="backupStatus" class="banner hidden" role="status" aria-live="polite"></div>
+
+  <div style="display:flex; flex-direction:column; gap:10px">
+    <button type="button" class="jade-cta" id="undoSnapshotBtn">Restore Previous Snapshot (Undo Clear / Sync)</button>
+    <button type="button" class="sand-cta" id="exportBackupBtn">Save Backup File (.json) to Device</button>
+    <button type="button" id="importBackupBtn">Load Backup File (.json)</button>
+    <input type="file" id="importBackupFile" accept="application/json,.json" class="hidden">
+  </div>
+</dialog>
+
+<!-- Sync Guide Modal (iPadOS Form Sheet) -->
+<dialog id="guideDlg" closedby="any" aria-labelledby="guideTitle">
+  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px">
+    <h1 id="guideTitle" style="margin:0">How to Sync Orders</h1>
+    <button type="button" class="ios-link" id="guideCloseBtn">Done</button>
+  </div>
+  <p class="muted" style="margin:4px 0 0">Simple 2-way sync between any two devices — no Wi-Fi needed.</p>
+
+  <div class="guide-card">
+    <div class="guide-card-head">
+      <span class="guide-badge">Send</span>
+      <span>Sending orders to another device</span>
+    </div>
+    <ol class="guide-steps">
+      <li><span class="guide-num">1</span><span>Tap any seat on the map to record meals, drinks, or remarks.</span></li>
+      <li><span class="guide-num">2</span><span>Tap <strong>Send Orders</strong> to display a QR code on your screen.</span></li>
+      <li><span class="guide-num">3</span><span>Hold your screen up so the other device can scan it with <strong>Receive Orders</strong>.</span></li>
+    </ol>
+  </div>
+
+  <div class="guide-card">
+    <div class="guide-card-head">
+      <span class="guide-badge alt">Receive</span>
+      <span>Getting orders from another device</span>
+    </div>
+    <ol class="guide-steps">
+      <li><span class="guide-num">1</span><span>Tap <strong>Receive Orders</strong> to open the QR scanner.</span></li>
+      <li><span class="guide-num">2</span><span>Point the camera at the other device's <strong>Send Orders</strong> QR code.</span></li>
+      <li><span class="guide-num">3</span><span>The scanner closes automatically and merges all updates.</span></li>
+    </ol>
+  </div>
+
+  <div class="guide-tip">
+    <strong>Offline &amp; safe:</strong> Works in Airplane Mode. Syncing merges both devices automatically — newer updates are added without erasing existing orders.
+  </div>
+</dialog>
+
+<script src="/qr.js"></script>
+<script src="/zxing-reader.js"></script>
+<script src="/jsqr.js"></script>
 <script>
 (function () {
   'use strict';
-  var ROWS = [1,2,3,4,5,6], COLS = ['A','B','C','K'];
-  var clientId = 'c' + Math.random().toString(36).slice(2, 10);
-  var deviceName = /iphone|ipad/i.test(navigator.userAgent) ? 'iPhone/iPad' : (/mac/i.test(navigator.userAgent) ? 'Mac' : 'Device');
-  var RTC_CONFIG = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
-  var code = null, es = null, isHost = false, hostId = null, joined = false;
-  var seats = {};
-  var currentSeat = null;
-  var peers = {};        // peerId -> {pc, dc, iceQueue:[], remoteSet:bool}
-  var seenOps = {};      // op uid -> true (dedupe across transports)
 
-  var $ = function (id) { return document.getElementById(id); };
-  var cabin = $('cabin'), galley = $('galley'), logEl = $('log');
-
-  function log(msg) {
-    var t = new Date().toLocaleTimeString();
-    logEl.textContent += '[' + t + '] ' + msg + '\n';
-    logEl.scrollTop = logEl.scrollHeight;
+  // Official Cathay Pacific Active Fleet Business Class LOPAs (10 Configurations)
+  function makeRows(nums, cols, extras) {
+    var ex = extras || {};
+    return nums.map(function (n) {
+      var o = { row: n, cols: cols.slice() };
+      if (ex[n]) Object.assign(o, ex[n]);
+      return o;
+    });
   }
-  function seatList() { var out = []; ROWS.forEach(function (r) { COLS.forEach(function (c) { out.push(r + c); }); }); return out; }
 
-  // ---------- rendering ----------
-  function buildMap() {
-    cabin.innerHTML = '';
-    ROWS.forEach(function (r) {
-      ['A', null, 'B', 'C', null, 'K'].forEach(function (c) {
-        if (c === null) { var a = document.createElement('div'); a.className = 'aisle'; a.textContent = '·'; cabin.appendChild(a); return; }
-        var no = r + c, d = seats[no];
-        var b = document.createElement('button');
-        b.className = 'seat' + (d && d.name ? ' occ' : '') + (d && d.served ? ' served' : (d && (d.meal || d.drink) ? ' ordered' : '')) + (d && d.allergy ? ' allergy' : '');
-        b.innerHTML = '<span class="no">' + no + '</span>' + (d && d.name ? '<span class="nm">' + escapeHtml(d.name.split(',')[0]) + '</span>' : '');
-        b.addEventListener('click', function () { openSeat(no); });
-        cabin.appendChild(b);
+  var FLEET_LOPAS = {
+    '77J': {
+      code: '77J',
+      name: 'B777-300ER · Aria Suite (45J)',
+      layout: '1-2-1',
+      cols: ['A', 'D', 'G', 'K'],
+      leftCols: ['A', 'D'],
+      rightCols: ['G', 'K'],
+      fwdLabel: 'Forward Cabin · 11–18',
+      aftLabel: 'Aft Cabin · 19–23',
+      afterCabin: 'Premium Economy',
+      fwdRows: makeRows([11, 12, 14, 15, 16, 17], ['A', 'D', 'G', 'K']).concat([
+        { row: 18, cols: [null, null, null, 'K'], facility: 'Lavatories & Galley' }
+      ]),
+      aftRows: makeRows([19, 20, 21, 22, 23], ['A', 'D', 'G', 'K'], { 19: { bassinet: ['19D', '19G'] } })
+    },
+    '77A': {
+      code: '77A',
+      name: 'B777-300ER · 4-Class (53J)',
+      layout: '1-2-1',
+      cols: ['A', 'D', 'G', 'K'],
+      leftCols: ['A', 'D'],
+      rightCols: ['G', 'K'],
+      fwdLabel: 'Forward Mini-Cabin · 11–12',
+      aftLabel: 'Main Cabin · 15–26',
+      afterCabin: 'Premium Economy',
+      fwdRows: makeRows([11, 12], ['A', 'D', 'G', 'K'], { 12: { bassinet: ['12A', '12K'] } }),
+      aftRows: makeRows([15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25], ['A', 'D', 'G', 'K']).concat([
+        { row: 26, cols: [null, null, null, 'K'], facility: 'Lavatory / Galley' }
+      ])
+    },
+    '77K': {
+      code: '77K',
+      name: 'B777-300ER · 3-Class (40J)',
+      layout: '1-2-1',
+      cols: ['A', 'D', 'G', 'K'],
+      leftCols: ['A', 'D'],
+      rightCols: ['G', 'K'],
+      fwdLabel: 'Forward Mini-Cabin · 11–12',
+      aftLabel: 'Main Cabin · 15–22',
+      afterCabin: 'Premium Economy',
+      fwdRows: makeRows([11, 12], ['A', 'D', 'G', 'K']),
+      aftRows: makeRows([15, 16, 17, 18, 19, 20, 21, 22], ['A', 'D', 'G', 'K'])
+    },
+    '77P': {
+      code: '77P',
+      name: 'B777-300 · Regional (42J · 2-3-2)',
+      layout: '2-3-2',
+      cols: ['A', 'C', 'D', 'E', 'G', 'H', 'K'],
+      leftCols: ['A', 'C', 'D'],
+      rightCols: ['E', 'G', 'H', 'K'],
+      fwdLabel: 'Business Cabin · 11–17',
+      aftLabel: '',
+      afterCabin: 'Economy',
+      fwdRows: makeRows([11, 12, 14, 15, 16, 17], ['A', 'C', 'D', 'E', 'G', 'H', 'K']),
+      aftRows: []
+    },
+    '35G': {
+      code: '35G',
+      name: 'A350-900 · Long-Haul (38J)',
+      layout: '1-2-1',
+      cols: ['A', 'D', 'G', 'K'],
+      leftCols: ['A', 'D'],
+      rightCols: ['G', 'K'],
+      fwdLabel: 'Forward Cabin · 11–19',
+      aftLabel: 'Aft Mini-Cabin · 20–21',
+      afterCabin: 'Premium Economy',
+      fwdRows: [{ row: 11, cols: [null, 'D', 'G', null] }].concat(
+        makeRows([12, 14, 15, 16, 17, 18, 19], ['A', 'D', 'G', 'K'], { 12: { bassinet: ['12A', '12K'] } })
+      ),
+      aftRows: makeRows([20, 21], ['A', 'D', 'G', 'K'])
+    },
+    '35J': {
+      code: '35J',
+      name: 'A350-1000 · Long-Haul (46J)',
+      layout: '1-2-1',
+      cols: ['A', 'D', 'G', 'K'],
+      leftCols: ['A', 'D'],
+      rightCols: ['G', 'K'],
+      fwdLabel: 'Business Cabin · 11–23',
+      aftLabel: '',
+      afterCabin: 'Premium Economy',
+      fwdRows: [{ row: 11, cols: [null, 'D', 'G', null] }].concat(
+        makeRows([12, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23], ['A', 'D', 'G', 'K'], { 12: { bassinet: ['12A', '12K'] } })
+      ),
+      aftRows: []
+    },
+    '33K': {
+      code: '33K',
+      name: 'A330-300 · Long-Haul (39J)',
+      layout: '1-2-1',
+      cols: ['A', 'D', 'G', 'K'],
+      leftCols: ['A', 'D'],
+      rightCols: ['G', 'K'],
+      fwdLabel: 'Forward Cabin · 11–18',
+      aftLabel: 'Aft Mini-Cabin · 19–21',
+      afterCabin: 'Premium Economy',
+      fwdRows: [{ row: 11, cols: ['A', 'D', 'G', null] }].concat(
+        makeRows([12, 14, 15, 16, 17, 18], ['A', 'D', 'G', 'K'])
+      ),
+      aftRows: makeRows([19, 20, 21], ['A', 'D', 'G', 'K'])
+    },
+    '33J': {
+      code: '33J',
+      name: 'A330-300 · Regional (28J · 1-2-1)',
+      layout: '1-2-1',
+      cols: ['A', 'D', 'G', 'K'],
+      leftCols: ['A', 'D'],
+      rightCols: ['G', 'K'],
+      fwdLabel: 'Business Cabin · 11–18',
+      aftLabel: '',
+      afterCabin: 'Economy',
+      fwdRows: makeRows([11, 12, 14, 15, 16, 17, 18], ['A', 'D', 'G', 'K']),
+      aftRows: []
+    },
+    '33P': {
+      code: '33P',
+      name: 'A330-300 · Regional (24J · 2-2-2)',
+      layout: '2-2-2',
+      cols: ['A', 'C', 'D', 'G', 'H', 'K'],
+      leftCols: ['A', 'C', 'D'],
+      rightCols: ['G', 'H', 'K'],
+      fwdLabel: 'Business Cabin · 11–15',
+      aftLabel: '',
+      afterCabin: 'Economy',
+      fwdRows: makeRows([11, 12, 14, 15], ['A', 'C', 'D', 'G', 'H', 'K']),
+      aftRows: []
+    },
+    '32Q': {
+      code: '32Q',
+      name: 'A321neo · Regional (12J · 2-2)',
+      layout: '2-2',
+      cols: ['A', 'C', 'H', 'K'],
+      leftCols: ['A', 'C'],
+      rightCols: ['H', 'K'],
+      fwdLabel: 'Business Cabin · 1–3',
+      aftLabel: '',
+      afterCabin: 'Economy',
+      fwdRows: makeRows([1, 2, 3], ['A', 'C', 'H', 'K']),
+      aftRows: []
+    }
+  };
+
+  var TIERS = ['', 'DM', 'GO', 'SL', 'GR'];
+  var TIER_NAMES = { DM: 'Diamond (DM)', GO: 'Gold (GO)', SL: 'Silver (SL)', GR: 'Green (GR)' };
+
+  var MEALS = [
+    '',
+    'Cantonese roast duck',
+    'Braised beef short rib',
+    'Miso-glazed black cod',
+    'Mushroom tortellini (V)',
+    'Express light meal',
+    'No meal'
+  ];
+  var MEALS_2 = [
+    '',
+    'Dim sum selection',
+    'Congee & noodles',
+    'Western breakfast',
+    'Wagyu beef burger',
+    'Seasonal fruit & yoghurt',
+    'No meal'
+  ];
+  var DRINKS = [
+    '',
+    'Cathay Delight',
+    'Champagne',
+    'Bordeaux Red',
+    'Chardonnay',
+    'Hong Kong milk tea',
+    'Betsy Beer',
+    'Jasmine / Pu\'er tea',
+    'Sparkling water',
+    'Coffee / Espresso',
+    'Orange juice'
+  ];
+
+  var STORAGE_KEY = 'cx_cabin_seat_chart_v2';
+  var ROLE_LABELS = { device: 'Device' };
+
+  var aircraftCode = '77J';
+  var ALL_SEATS = [];
+  var VALID_SEATS = new Set();
+
+  function getLopa() { return FLEET_LOPAS[aircraftCode] || FLEET_LOPAS['77J']; }
+
+  function rebuildSeatCatalog() {
+    var lopa = getLopa();
+    var list = [];
+    lopa.fwdRows.concat(lopa.aftRows).forEach(function (rObj) {
+      rObj.cols.forEach(function (c) {
+        if (c) list.push(rObj.row + c);
       });
     });
-    renderGalley();
+    ALL_SEATS = list;
+    VALID_SEATS = new Set(list);
   }
-  function escapeHtml(s) { return String(s).replace(/[&<>"']/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]; }); }
-  function renderGalley() {
-    var rows = seatList().filter(function (s) { var d = seats[s]; return d && (d.meal || d.drink); });
-    galley.innerHTML = rows.map(function (s) {
-      var d = seats[s];
-      return '<tr><td><strong>' + s + '</strong></td><td>' + escapeHtml(d.name || '') + (d.allergy ? ' ⚠️' : '') + '</td><td>' + escapeHtml(d.meal || '—') + '</td><td>' + escapeHtml(d.drink || '—') + '</td><td>' + (d.served ? '✅ served' : '') + '</td></tr>';
-    }).join('');
-    $('galleyEmpty').style.display = rows.length ? 'none' : '';
+  rebuildSeatCatalog();
+
+  var role = 'device';
+  var lastSyncTime = '';
+  var zoneFilter = 'all';
+  var reversedView = true; // Default: Galley View (K·G | D·A matching Right · All · Left)
+  var activeMealService = 1; // 1 = 1st Meal (Main), 2 = 2nd Meal (ULH Pre-Arrival / Refreshment)
+  var serverReachable = navigator.onLine;
+  var lanShareBaseUrl = '';
+  var lanHttpsUrl = '';
+
+  var seatsByAircraft = {};
+  var seats = {};
+  var clearedAllAt = 0;
+  var crewSyncTimes = { purser: '', crew1: '', crew2: '' };
+
+  var currentSeat = null;
+  var modalMealSvc = 1;
+  var pickedTier = '';
+  var pickedMeal1 = '', pickedDrink1 = '';
+  var pickedMeal2 = '', pickedDrink2 = '';
+
+  function getSvcMeal(d, svc) { return d ? ((svc || activeMealService) === 2 ? (d.meal2 || '') : (d.meal || '')) : ''; }
+  function getSvcDrink(d, svc) { return d ? ((svc || activeMealService) === 2 ? (d.drink2 || '') : (d.drink || '')) : ''; }
+  function getSvcServed(d, svc) { return Boolean(d && ((svc || activeMealService) === 2 ? d.served2 : d.served)); }
+  function getMenuForSvc(svc) { return (svc || activeMealService) === 2 ? MEALS_2 : MEALS; }
+
+  var fountainTimer = null;
+  var useFountainStream = true;
+  var scanStream = null, scanTimer = null;
+  var keepScannerOpen = false;
+  var lastCompletedMsgId = '';
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  function isActiveSeat(d) {
+    return Boolean(d && !d.cleared && (d.name || d.tier || d.meal || d.drink || d.meal2 || d.drink2 || d.note || d.allergy || d.served || d.served2));
   }
 
-  // ---------- ops ----------
-  function applyOp(op, silent) {
-    if (op.uid) { if (seenOps[op.uid]) return; seenOps[op.uid] = true; }
-    if (op.kind === 'seat') { if (op.data) seats[op.seat] = op.data; else delete seats[op.seat]; }
-    if (op.kind === 'clear') { seats = {}; }
-    if (op.kind === 'manifest') { seats = op.seats; }
-    if (op.kind === 'state') { seats = op.seats; }
-    buildMap();
-    if (!silent) log((op.from === clientId ? 'You' : op.fromName || 'Other device') + ': ' + op.desc);
-  }
-  function dcOpen(peer) { return peer && peer.dc && peer.dc.readyState === 'open'; }
-  function anyRtc() { for (var k in peers) if (dcOpen(peers[k])) return true; return false; }
-  function updateTransport() {
-    var pill = $('transportPill');
-    if (anyRtc()) { pill.textContent = 'Transport: WebRTC (direct)'; pill.className = 'pill rtc'; }
-    else if (joined) { pill.textContent = 'Transport: server relay (fallback)'; pill.className = 'pill'; }
-  }
-  function sendViaServer(op) {
-    if (!code) return;
-    fetch('/api/session/' + code + '/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ from: clientId, op: op }) }).catch(function () {});
-  }
-  function distribute(op, exceptPeerId) {
-    // Host fans out to every joiner; joiners send to the host only.
-    var sentRtc = false;
-    for (var pid in peers) {
-      if (pid === exceptPeerId) continue;
-      if (!isHost && pid !== hostId) continue;
-      if (dcOpen(peers[pid])) { try { peers[pid].dc.send(JSON.stringify({ type: 'op', op: op })); sentRtc = true; } catch (e) {} }
-    }
-    if (!sentRtc) sendViaServer(op);
-  }
-  function sendOp(op) {
-    op.uid = 'op' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-    op.from = clientId; op.fromName = deviceName;
-    applyOp(op);
-    distribute(op, null);
+  function activeSeatCount() {
+    var n = 0;
+    for (var s in seats) if (isActiveSeat(seats[s])) n++;
+    return n;
   }
 
-  // ---------- signalling ----------
-  function sendSignal(to, data) {
-    if (!code) return;
-    fetch('/api/session/' + code + '/signal', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ from: clientId, to: to, data: data }) }).catch(function () {});
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
   }
-  function makePeer(peerId) {
-    var pc = new RTCPeerConnection(RTC_CONFIG);
-    var peer = { pc: pc, dc: null, iceQueue: [], remoteSet: false };
-    peers[peerId] = peer;
-    pc.onicecandidate = function (ev) { if (ev.candidate) sendSignal(peerId, { kind: 'ice', candidate: ev.candidate }); };
-    pc.onconnectionstatechange = function () {
-      log('WebRTC to ' + peerId.slice(0, 6) + ': ' + pc.connectionState);
-      if (pc.connectionState === 'failed' || pc.connectionState === 'closed') updateTransport();
-    };
-    pc.ondatachannel = function (ev) { attachDc(peerId, ev.channel); };
-    return peer;
-  }
-  function attachDc(peerId, dc) {
-    var peer = peers[peerId]; if (!peer) return;
-    peer.dc = dc;
-    dc.onopen = function () {
-      log('WebRTC data channel open with ' + peerId.slice(0, 6) + ' — direct sync live.');
-      updateTransport();
-      if (!isHost && peerId === hostId) dc.send(JSON.stringify({ type: 'sync-request' }));
-    };
-    dc.onclose = function () { updateTransport(); };
-    dc.onmessage = function (ev) {
-      var msg; try { msg = JSON.parse(ev.data); } catch (e) { return; }
-      if (msg.type === 'op') {
-        applyOp(msg.op);
-        if (isHost) distribute(msg.op, peerId); // fan out to other joiners
-      }
-      if (msg.type === 'sync-request' && isHost) {
-        dc.send(JSON.stringify({ type: 'op', op: { kind: 'state', seats: seats, from: clientId, fromName: deviceName, desc: 'full state sync', uid: 'state' + Date.now() } }));
-      }
-    };
-  }
-  function startOffer(peerId) {
-    var peer = makePeer(peerId);
-    var dc = peer.pc.createDataChannel('sync');
-    attachDc(peerId, dc);
-    peer.pc.createOffer().then(function (offer) { return peer.pc.setLocalDescription(offer); }).then(function () {
-      sendSignal(peerId, { kind: 'offer', sdp: peer.pc.localDescription });
-    }).catch(function (e) { log('Offer failed: ' + e.message); });
-  }
-  function handleSignal(from, data) {
-    var peer = peers[from];
-    if (data.kind === 'offer') {
-      if (!peer) peer = makePeer(from);
-      peer.pc.setRemoteDescription(new RTCSessionDescription(data.sdp)).then(function () {
-        peer.remoteSet = true; flushIce(peer);
-        return peer.pc.createAnswer();
-      }).then(function (ans) { return peer.pc.setLocalDescription(ans); }).then(function () {
-        sendSignal(from, { kind: 'answer', sdp: peer.pc.localDescription });
-      }).catch(function (e) { log('Answer failed: ' + e.message); });
-    }
-    if (data.kind === 'answer' && peer) {
-      peer.pc.setRemoteDescription(new RTCSessionDescription(data.sdp)).then(function () {
-        peer.remoteSet = true; flushIce(peer);
-      }).catch(function (e) { log('Set answer failed: ' + e.message); });
-    }
-    if (data.kind === 'ice' && peer) {
-      if (peer.remoteSet) peer.pc.addIceCandidate(new RTCIceCandidate(data.candidate)).catch(function () {});
-      else peer.iceQueue.push(data.candidate);
-    }
-  }
-  function flushIce(peer) { peer.iceQueue.forEach(function (c) { peer.pc.addIceCandidate(new RTCIceCandidate(c)).catch(function () {}); }); peer.iceQueue = []; }
 
-  // ---------- session connect ----------
-  function connect(codeVal, role) {
-    code = codeVal; isHost = role === 'host';
-    fetch('/api/session/' + code + '/join', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ clientId: clientId, name: deviceName, role: isHost ? 'host' : 'crew' }) })
-      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'Join failed'); return j; }); })
-      .then(function (j) {
-        hostId = j.hostId; joined = true;
-        es = new EventSource('/api/session/' + code + '/events?clientId=' + clientId);
-        es.onmessage = function (ev) {
-          var msg = JSON.parse(ev.data);
-          if (msg.type === 'signal') handleSignal(msg.from, msg.data);
-          if (msg.type === 'op') applyOp(msg.op); // fallback relay path
-          if (msg.type === 'presence' || msg.type === 'hello') {
-            if (msg.hostId) hostId = msg.hostId;
-            $('membersPill').textContent = 'Devices: ' + (msg.members || []).join(', ');
-          }
+  function showBanner(el, msg) {
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    clearTimeout(el._hideTimer);
+    el._hideTimer = setTimeout(function () { el.classList.add('hidden'); }, 8000);
+  }
+
+  function playChime() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      var ctx = new AC();
+      [523.25, 783.99].forEach(function (freq, idx) {
+        var osc = ctx.createOscillator();
+        var gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.13, ctx.currentTime + idx * 0.12);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.12 + 0.25);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + idx * 0.12);
+        osc.stop(ctx.currentTime + idx * 0.12 + 0.26);
+      });
+      setTimeout(function () { try { ctx.close(); } catch (e) {} }, 750);
+    } catch (e) {}
+  }
+
+  // ---------- Dual-Layer Local Persistence (localStorage + IndexedDB Mirror + Snapshots) ----------
+  var IDB_NAME = 'cx_77j_backup_db';
+  var IDB_STORE = 'state';
+  var idbHandle = null;
+
+  function openBackupDb() {
+    if (!('indexedDB' in window)) return Promise.resolve(null);
+    if (idbHandle) return Promise.resolve(idbHandle);
+    return new Promise(function (resolve) {
+      try {
+        var req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = function (ev) {
+          var db = ev.target.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
         };
-        es.onerror = function () { log('Signalling channel hiccup — retrying automatically…'); };
-        $('connPill').textContent = 'In session ' + code; $('connPill').className = 'pill on';
-        $('rolePill').textContent = isHost ? 'Host' : 'Crew';
-        $('manifestBtn').disabled = false; $('clearBtn').disabled = false;
-        $('hostBtn').disabled = true; $('joinBtn').disabled = true;
-        updateTransport();
-        log('Joined session ' + code + ' as ' + (isHost ? 'Host' : 'Crew') + '.');
-        if (!isHost) {
-          if (hostId) { log('Pairing with host over WebRTC…'); startOffer(hostId); }
-          else log('Waiting for the host to appear…');
-        }
-      })
-      .catch(function (e) { $('joinErr').textContent = e.message; log('Error: ' + e.message); });
+        req.onsuccess = function (ev) { idbHandle = ev.target.result; resolve(idbHandle); };
+        req.onerror = function () { resolve(null); };
+      } catch (e) { resolve(null); }
+    });
   }
 
-  $('hostBtn').addEventListener('click', function () {
-    fetch('/api/session', { method: 'POST' }).then(function (r) { return r.json(); }).then(function (j) {
-      $('codeText').textContent = j.code.replace(/(\d{3})(\d{3})/, '$1 $2');
-      $('hostCode').classList.remove('hidden');
-      connect(j.code, 'host');
+  function idbPut(key, val) {
+    return openBackupDb().then(function (db) {
+      if (!db) return;
+      return new Promise(function (resolve) {
+        try {
+          var tx = db.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).put(val, key);
+          tx.oncomplete = function () { resolve(); };
+          tx.onerror = function () { resolve(); };
+        } catch (e) { resolve(); }
+      });
+    });
+  }
+
+  function idbGet(key) {
+    return openBackupDb().then(function (db) {
+      if (!db) return null;
+      return new Promise(function (resolve) {
+        try {
+          var tx = db.transaction(IDB_STORE, 'readonly');
+          var req = tx.objectStore(IDB_STORE).get(key);
+          req.onsuccess = function () { resolve(req.result || null); };
+          req.onerror = function () { resolve(null); };
+        } catch (e) { resolve(null); }
+      });
+    });
+  }
+
+  function makeStateRecord() {
+    seatsByAircraft[aircraftCode] = structuredClone(seats);
+    return {
+      aircraftCode: aircraftCode,
+      role: role,
+      reversedView: reversedView,
+      activeMealService: activeMealService,
+      clearedAllAt: clearedAllAt,
+      seats: structuredClone(seats),
+      seatsByAircraft: structuredClone(seatsByAircraft),
+      lastSyncTime: lastSyncTime,
+      crewSyncTimes: structuredClone(crewSyncTimes),
+      savedAt: Date.now()
+    };
+  }
+
+  function saveRecoverySnapshot() {
+    if (activeSeatCount() === 0) return;
+    var snap = makeStateRecord();
+    try { localStorage.setItem(STORAGE_KEY + '_prev', JSON.stringify(snap)); } catch (e) {}
+    idbPut('previous', snap);
+  }
+
+  function saveLocalState() {
+    var rec = makeStateRecord();
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(rec));
+    } catch (e) {}
+    idbPut('current', rec);
+  }
+
+  function applyLoadedRecord(parsed) {
+    if (!parsed || typeof parsed !== 'object') return false;
+    if (parsed.aircraftCode && FLEET_LOPAS[parsed.aircraftCode]) {
+      aircraftCode = parsed.aircraftCode;
+      rebuildSeatCatalog();
+    }
+    if (parsed.role && ROLE_LABELS[parsed.role]) role = parsed.role;
+    if (typeof parsed.reversedView === 'boolean') reversedView = parsed.reversedView;
+    if (parsed.activeMealService === 1 || parsed.activeMealService === 2) activeMealService = parsed.activeMealService;
+    clearedAllAt = Number(parsed.clearedAllAt) || 0;
+    if (parsed.seatsByAircraft && typeof parsed.seatsByAircraft === 'object') {
+      seatsByAircraft = parsed.seatsByAircraft;
+    }
+    if (parsed.seats && typeof parsed.seats === 'object') {
+      seats = parsed.seats;
+      seatsByAircraft[aircraftCode] = seats;
+    } else if (seatsByAircraft[aircraftCode]) {
+      seats = seatsByAircraft[aircraftCode];
+    }
+    if (typeof parsed.lastSyncTime === 'string') lastSyncTime = parsed.lastSyncTime;
+    if (parsed.crewSyncTimes && typeof parsed.crewSyncTimes === 'object') {
+      crewSyncTimes = Object.assign(crewSyncTimes, parsed.crewSyncTimes);
+    }
+    return true;
+  }
+
+  function loadLocalState() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) return applyLoadedRecord(JSON.parse(raw));
+    } catch (e) {}
+    return false;
+  }
+
+  async function restoreFromIndexedDbIfNeeded() {
+    // Request persistent storage so iOS/Safari won't evict offline cache or IndexedDB under pressure
+    if (navigator.storage && typeof navigator.storage.persist === 'function') {
+      try { await navigator.storage.persist(); } catch (e) {}
+    }
+    if (activeSeatCount() > 0) return;
+    var backup = await idbGet('current');
+    if (backup && backup.seats && Object.keys(backup.seats).length > 0) {
+      applyLoadedRecord(backup);
+      setRole(role);
+      buildMap();
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(backup)); } catch (e) {}
+      showBanner($('syncBanner'), '✓ Automatically restored ' + activeSeatCount() + ' seat(s) from device backup.');
+    }
+  }
+
+  function seatSignature(d) {
+    if (!isActiveSeat(d)) return 'EMPTY';
+    return [d.name || '', d.tier || '', d.meal || '', d.drink || '', d.note || '', d.allergy ? 1 : 0, d.served ? 1 : 0].join('|');
+  }
+
+  function mergeSnapshot(incoming) {
+    if (!incoming || typeof incoming !== 'object') return 0;
+    if (incoming.aircraftCode && FLEET_LOPAS[incoming.aircraftCode] && incoming.aircraftCode !== aircraftCode) {
+      setAircraft(incoming.aircraftCode, true);
+    }
+    var changed = 0;
+    var incClear = Number(incoming.clearedAllAt) || 0;
+
+    if (incClear > clearedAllAt) {
+      clearedAllAt = incClear;
+      for (var k in seats) {
+        if ((Number(seats[k].ts) || 0) <= clearedAllAt) {
+          if (isActiveSeat(seats[k])) changed++;
+          delete seats[k];
+        }
+      }
+    }
+
+    var incSeats = incoming.seats || {};
+    for (var s in incSeats) {
+      if (!VALID_SEATS.has(s)) continue;
+      var inc = incSeats[s];
+      if (!inc || typeof inc !== 'object') continue;
+      var incTs = Number(inc.ts) || 0;
+      if (incTs <= clearedAllAt) continue;
+
+      var cur = seats[s];
+      var curTs = cur ? (Number(cur.ts) || 0) : -1;
+      if (!cur || incTs > curTs || (incTs === curTs && seatSignature(inc) > seatSignature(cur))) {
+        var prevSig = seatSignature(cur);
+        var nextRec = {
+          name: String(inc.name || ''),
+          tier: String(inc.tier || ''),
+          meal: String(inc.meal || ''),
+          drink: String(inc.drink || ''),
+          note: String(inc.note || ''),
+          allergy: Boolean(inc.allergy),
+          served: Boolean(inc.served),
+          cleared: Boolean(inc.cleared),
+          ts: incTs
+        };
+        seats[s] = nextRec;
+        if (seatSignature(nextRec) !== prevSig) changed++;
+      }
+    }
+
+    saveLocalState();
+    buildMap();
+    return changed;
+  }
+
+  // ---------- Aircraft Selector & Role Controls ----------
+  function populateAircraftSelector() {
+    var sel = $('aircraftSelect');
+    var opts = Object.keys(FLEET_LOPAS).map(function (code) {
+      var o = document.createElement('option');
+      o.value = code;
+      o.textContent = code + ' — ' + FLEET_LOPAS[code].name;
+      return o;
+    });
+    sel.replaceChildren.apply(sel, opts);
+    sel.value = aircraftCode;
+  }
+
+  function setAircraft(nextCode, skipSave) {
+    if (!FLEET_LOPAS[nextCode]) return;
+    seatsByAircraft[aircraftCode] = structuredClone(seats);
+    aircraftCode = nextCode;
+    rebuildSeatCatalog();
+    seats = seatsByAircraft[aircraftCode] ? structuredClone(seatsByAircraft[aircraftCode]) : {};
+    clearedAllAt = 0;
+    zoneFilter = 'all';
+    document.querySelectorAll('[data-zone]').forEach(function (b) {
+      b.classList.toggle('active', b.dataset.zone === 'all');
+    });
+    var lopa = getLopa();
+    $('aircraftSelect').value = aircraftCode;
+    $('aircraftSub').textContent = lopa.code + ' · ' + lopa.name;
+    var sampleCount = Math.min(12, ALL_SEATS.length);
+    $('manifestSampleBtn').textContent = 'Sample (' + sampleCount + ')';
+    $('manifestFullBtn').textContent = 'Full (' + ALL_SEATS.length + ')';
+    if (!skipSave) saveLocalState();
+    buildMap();
+  }
+
+  $('aircraftSelect').addEventListener('change', function (ev) {
+    setAircraft(ev.target.value, false);
+    scrollMapToGalleyDefault();
+  });
+
+  function setRole() {
+    renderCheckinPills();
+  }
+
+  document.querySelectorAll('[data-zone]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      zoneFilter = btn.dataset.zone;
+      document.querySelectorAll('[data-zone]').forEach(function (b) {
+        b.classList.toggle('active', b.dataset.zone === zoneFilter);
+      });
+      buildMap();
     });
   });
-  $('joinBtn').addEventListener('click', function () {
-    var c = $('joinCode').value.replace(/\D/g, '');
-    if (c.length !== 6) { $('joinErr').textContent = 'Enter the 6-digit code.'; return; }
-    $('joinErr').textContent = '';
-    connect(c, 'crew');
+
+  function renderCheckinPills() {
+    var el = $('lastSyncPill');
+    if (!el) return;
+    if (lastSyncTime) {
+      el.textContent = '✓ Synced ' + lastSyncTime;
+      el.classList.remove('hidden');
+    } else {
+      el.classList.add('hidden');
+    }
+  }
+
+  var activeOrderTab = 'orders';
+  function setOrderTab(tab) {
+    activeOrderTab = tab === 'tally' ? 'tally' : 'orders';
+    $('tabOrdersBtn').classList.toggle('active', activeOrderTab === 'orders');
+    $('tabOrdersBtn').setAttribute('aria-selected', String(activeOrderTab === 'orders'));
+    $('tabTallyBtn').classList.toggle('active', activeOrderTab === 'tally');
+    $('tabTallyBtn').setAttribute('aria-selected', String(activeOrderTab === 'tally'));
+    $('ordersPanel').classList.toggle('hidden', activeOrderTab !== 'orders');
+    $('tallyPanel').classList.toggle('hidden', activeOrderTab !== 'tally');
+  }
+  $('tabOrdersBtn').addEventListener('click', function () { setOrderTab('orders'); });
+  $('tabTallyBtn').addEventListener('click', function () { setOrderTab('tally'); });
+
+  function scrollMapToGalleyDefault() {
+    var ms = $('mapScroll');
+    if (!ms) return;
+    requestAnimationFrame(function () {
+      ms.scrollTop = reversedView ? ms.scrollHeight : 0;
+    });
+  }
+
+  $('reverseViewBtn').addEventListener('click', function () {
+    reversedView = !reversedView;
+    saveLocalState();
+    buildMap();
+    scrollMapToGalleyDefault();
   });
 
-  // ---------- seat dialog ----------
+  function setMealService(svc) {
+    activeMealService = svc === 2 ? 2 : 1;
+    $('svc1Btn').classList.toggle('active', activeMealService === 1);
+    $('svc1Btn').setAttribute('aria-selected', String(activeMealService === 1));
+    $('svc2Btn').classList.toggle('active', activeMealService === 2);
+    $('svc2Btn').setAttribute('aria-selected', String(activeMealService === 2));
+    saveLocalState();
+    buildMap();
+  }
+  $('svc1Btn').addEventListener('click', function () { setMealService(1); });
+  $('svc2Btn').addEventListener('click', function () { setMealService(2); });
+
+  // ---------- Multi-Aircraft LOPA Seat Map Renderer ----------
+  function getLayoutSlots(layout) {
+    // Returns visual slot template (left-to-right in normal orientation): seat index, 'AISLE', or 'DIV'
+    if (layout === '2-2') return [0, 1, 'AISLE', 2, 3];
+    if (layout === '2-2-2') return [0, 1, 'AISLE', 2, 'DIV', 3, 'AISLE', 4, 5];
+    if (layout === '2-3-2') return [0, 1, 'AISLE', 2, 3, 4, 'AISLE', 5, 6];
+    return [0, 'AISLE', 1, 'DIV', 2, 'AISLE', 3]; // 1-2-1 default
+  }
+
+  function renderSectionRows(rowDefs, containerEl, lopa) {
+    var orderedRows = reversedView ? rowDefs.toReversed() : rowDefs;
+    var baseSlots = getLayoutSlots(lopa.layout);
+    var slots = reversedView ? baseSlots.toReversed() : baseSlots;
+    var frag = [];
+
+    orderedRows.forEach(function (rObj) {
+      var rowEl = document.createElement('div');
+      rowEl.className = 'lopa-row';
+
+      if (rObj.facility && lopa.layout === '1-2-1') {
+        if (reversedView) {
+          rowEl.appendChild(createSuiteButton(rObj.row, 'K', rObj, lopa));
+          var aisleLeft = document.createElement('div');
+          aisleLeft.className = 'aisle-num';
+          aisleLeft.textContent = String(rObj.row);
+          rowEl.appendChild(aisleLeft);
+          var voidRev = document.createElement('div');
+          voidRev.className = 'galley-void rev';
+          voidRev.textContent = rObj.facility;
+          rowEl.appendChild(voidRev);
+        } else {
+          var voidEl = document.createElement('div');
+          voidEl.className = 'galley-void';
+          voidEl.textContent = rObj.facility;
+          rowEl.appendChild(voidEl);
+          var rightAisle = document.createElement('div');
+          rightAisle.className = 'aisle-num';
+          rightAisle.textContent = String(rObj.row);
+          rowEl.appendChild(rightAisle);
+          rowEl.appendChild(createSuiteButton(rObj.row, 'K', rObj, lopa));
+        }
+        frag.push(rowEl);
+        return;
+      }
+
+      slots.forEach(function (slot) {
+        if (slot === 'AISLE') {
+          var aisleEl = document.createElement('div');
+          aisleEl.className = 'aisle-num';
+          aisleEl.textContent = String(rObj.row);
+          rowEl.appendChild(aisleEl);
+        } else if (slot === 'DIV') {
+          var divEl = document.createElement('div');
+          divEl.className = 'center-divider';
+          divEl.setAttribute('aria-hidden', 'true');
+          rowEl.appendChild(divEl);
+        } else {
+          var colChar = rObj.cols[slot];
+          if (colChar) {
+            rowEl.appendChild(createSuiteButton(rObj.row, colChar, rObj, lopa));
+          } else {
+            var gap = document.createElement('div');
+            gap.className = 'suite-gap';
+            gap.textContent = 'Galley';
+            rowEl.appendChild(gap);
+          }
+        }
+      });
+
+      frag.push(rowEl);
+    });
+    containerEl.replaceChildren.apply(containerEl, frag);
+  }
+
+  function createSuiteButton(rowNum, colChar, rObj, lopa) {
+    var no = rowNum + colChar;
+    var d = isActiveSeat(seats[no]) ? seats[no] : null;
+    var b = document.createElement('div');
+    b.setAttribute('role', 'button');
+    b.tabIndex = 0;
+
+    var dimmed =
+      (zoneFilter === 'left' && lopa.leftCols.indexOf(colChar) === -1) ||
+      (zoneFilter === 'right' && lopa.rightCols.indexOf(colChar) === -1);
+
+    var sMeal = getSvcMeal(d);
+    var sDrink = getSvcDrink(d);
+    var sServed = getSvcServed(d);
+
+    b.className = 'suite col-' + colChar +
+      (d && (d.name || d.tier) ? ' occ' : '') +
+      (sServed ? ' served' : ((sMeal || sDrink) ? ' ordered' : '')) +
+      (d && d.allergy ? ' allergy' : '') +
+      (dimmed ? ' dimmed' : '');
+
+    var topLine = document.createElement('span');
+    topLine.className = 'top-line';
+
+    var noSpan = document.createElement('span');
+    noSpan.className = 'no';
+    noSpan.textContent = no;
+    topLine.appendChild(noSpan);
+
+    var rightBadges = document.createElement('span');
+    rightBadges.style.cssText = 'display:inline-flex;align-items:center;gap:3px';
+    if (d && d.tier) {
+      var tSpan = document.createElement('span');
+      tSpan.className = 'tier-dot' + (d.tier === 'DM' ? ' dm' : (d.tier === 'GO' ? ' go' : ''));
+      tSpan.textContent = d.tier;
+      rightBadges.appendChild(tSpan);
+    }
+    if (d && (sMeal || sDrink || sServed)) {
+      var chkBtn = document.createElement('button');
+      chkBtn.type = 'button';
+      chkBtn.className = 'seat-check-btn' + (sServed ? ' is-done' : '');
+      chkBtn.setAttribute('aria-pressed', String(sServed));
+      chkBtn.setAttribute('aria-label', sServed ? ('Mark ' + no + ' waiting') : ('Mark ' + no + ' served'));
+      chkBtn.textContent = sServed ? '✓' : '';
+      chkBtn.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        toggleServedQuick(no);
+      });
+      rightBadges.appendChild(chkBtn);
+    }
+    if (rightBadges.childNodes.length) topLine.appendChild(rightBadges);
+    b.appendChild(topLine);
+
+    if (d && (d.name || sMeal)) {
+      var nmSpan = document.createElement('span');
+      nmSpan.className = 'nm';
+      nmSpan.textContent = d.name ? d.name : 'Guest';
+      b.appendChild(nmSpan);
+    } else if (rObj.bassinet && rObj.bassinet.indexOf(no) !== -1) {
+      var bsn = document.createElement('span');
+      bsn.className = 'nm';
+      bsn.textContent = 'Bassinet';
+      b.appendChild(bsn);
+    }
+
+    if (sMeal) {
+      var mealSpan = document.createElement('span');
+      mealSpan.className = 'order-line';
+      mealSpan.textContent = sMeal;
+      b.appendChild(mealSpan);
+    }
+    if (sDrink) {
+      var drinkSpan = document.createElement('span');
+      drinkSpan.className = 'order-line';
+      drinkSpan.textContent = sDrink;
+      b.appendChild(drinkSpan);
+    }
+
+    if (d && (sServed || d.allergy)) {
+      var st = document.createElement('span');
+      st.className = 'state-tag';
+      st.textContent = (d.allergy ? '⚠️ ' : '') + (sServed ? '✓ Served' : 'Remarks');
+      b.appendChild(st);
+    }
+
+    var activateSeat = function () { openSeat(no); };
+    b.addEventListener('click', activateSeat);
+    b.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter' || ev.key === ' ') {
+        ev.preventDefault();
+        activateSeat();
+      }
+    });
+    return b;
+  }
+
+  function buildMap() {
+    var lopa = getLopa();
+    var hasAft = lopa.aftRows.length > 0;
+    var revBtn = $('reverseViewBtn');
+    revBtn.classList.toggle('active', !reversedView);
+    revBtn.textContent = reversedView ? '⇅ Flip View' : '⇅ Flipped';
+
+    $('svc1Btn').classList.toggle('active', activeMealService === 1);
+    $('svc1Btn').setAttribute('aria-selected', String(activeMealService === 1));
+    $('svc2Btn').classList.toggle('active', activeMealService === 2);
+    $('svc2Btn').setAttribute('aria-selected', String(activeMealService === 2));
+
+    var fuse = $('fuselageBox');
+    fuse.className = 'fuselage layout-' + lopa.layout + (reversedView ? ' reversed' : '');
+
+    var fRight = $('filterRightBtn'), fAll = $('filterAllBtn'), fLeft = $('filterLeftBtn');
+    fRight.textContent = 'Right (' + lopa.rightCols.join('·') + ')';
+    fLeft.textContent = 'Left (' + lopa.leftCols.join('·') + ')';
+    if (reversedView) {
+      $('filterBar').replaceChildren(fRight, fAll, fLeft);
+    } else {
+      $('filterBar').replaceChildren(fLeft, fAll, fRight);
+    }
+
+    // Build column headers matching layout + orientation
+    var baseSlots = getLayoutSlots(lopa.layout);
+    var slots = reversedView ? baseSlots.toReversed() : baseSlots;
+    $('colHeaders').replaceChildren.apply($('colHeaders'), slots.map(function (slot) {
+      var sp = document.createElement('span');
+      sp.textContent = (slot === 'AISLE' || slot === 'DIV') ? '' : lopa.cols[slot];
+      return sp;
+    }));
+
+    var fwdDoorL = reversedView ? '1R' : '1L';
+    var fwdDoorR = reversedView ? '1L' : '1R';
+    var midDoorL = reversedView ? '2R' : '2L';
+    var midDoorR = reversedView ? '2L' : '2R';
+    $('fwdGalleyBar').innerHTML = '<span class="door-badge">' + fwdDoorL + '</span><span>Galley</span><span class="door-badge">' + fwdDoorR + '</span>';
+    $('midGalleyBar').innerHTML = '<span class="door-badge">' + midDoorL + '</span><span>Mid Galley</span><span class="door-badge">' + midDoorR + '</span>';
+    $('fwdZoneLabel').textContent = lopa.fwdLabel;
+    $('aftZoneLabel').textContent = lopa.aftLabel;
+
+    var fwdSec = $('fwdSection'), aftSec = $('aftSection'), midBar = $('midGalleyBar');
+    var fwdGalley = $('fwdGalleyBar'), fwdLabel = $('fwdZoneLabel'), fwdGrid = $('fwdGrid');
+    var aftLabel = $('aftZoneLabel'), aftGrid = $('aftGrid');
+
+    if (hasAft) {
+      if (reversedView) {
+        $('cabinStack').replaceChildren(aftSec, midBar, fwdSec);
+        aftSec.replaceChildren(aftLabel, aftGrid);
+        fwdSec.replaceChildren(fwdLabel, fwdGrid, fwdGalley);
+        fwdGalley.style.marginBottom = '0';
+      } else {
+        $('cabinStack').replaceChildren(fwdSec, midBar, aftSec);
+        fwdSec.replaceChildren(fwdGalley, fwdLabel, fwdGrid);
+        aftSec.replaceChildren(aftLabel, aftGrid);
+        fwdGalley.style.marginBottom = '8px';
+      }
+      fwdSec.classList.toggle('hidden', zoneFilter === 'aft');
+      aftSec.classList.toggle('hidden', zoneFilter === 'fwd');
+      midBar.classList.toggle('hidden', zoneFilter === 'fwd' || zoneFilter === 'aft');
+    } else {
+      aftSec.classList.add('hidden');
+      midBar.classList.add('hidden');
+      fwdSec.classList.remove('hidden');
+      if (reversedView) {
+        $('cabinStack').replaceChildren(fwdSec);
+        fwdSec.replaceChildren(fwdLabel, fwdGrid, fwdGalley);
+        fwdGalley.style.marginBottom = '0';
+      } else {
+        $('cabinStack').replaceChildren(fwdSec);
+        fwdSec.replaceChildren(fwdGalley, fwdLabel, fwdGrid);
+        fwdGalley.style.marginBottom = '8px';
+      }
+    }
+
+    renderSectionRows(lopa.fwdRows, fwdGrid, lopa);
+    if (hasAft) renderSectionRows(lopa.aftRows, aftGrid, lopa);
+    renderGalley();
+    renderCheckinPills();
+  }
+
+  function seatMatchesFilter(seatNo) {
+    var lopa = getLopa();
+    var r = parseInt(seatNo, 10);
+    var c = seatNo.slice(-1);
+    var lastFwdRow = lopa.fwdRows.length ? lopa.fwdRows[lopa.fwdRows.length - 1].row : 99;
+    if (zoneFilter === 'fwd') return r <= lastFwdRow;
+    if (zoneFilter === 'aft') return r > lastFwdRow;
+    if (zoneFilter === 'left') return lopa.leftCols.indexOf(c) !== -1;
+    if (zoneFilter === 'right') return lopa.rightCols.indexOf(c) !== -1;
+    return true;
+  }
+
+  function renderGalley() {
+    var rows = ALL_SEATS.filter(function (s) {
+      var d = seats[s];
+      return seatMatchesFilter(s) && isActiveSeat(d) && (getSvcMeal(d) || getSvcDrink(d) || d.note || d.allergy || getSvcServed(d));
+    });
+
+    var servedCount = 0, allergyCount = 0;
+    var mealCounts = {};
+
+    var rowNodes = rows.map(function (s) {
+      var d = seats[s];
+      var sMeal = getSvcMeal(d);
+      var sDrink = getSvcDrink(d);
+      var sServed = getSvcServed(d);
+      if (sServed) servedCount++;
+      if (d.allergy) allergyCount++;
+      if (sMeal && sMeal !== 'No meal' && !sServed) {
+        mealCounts[sMeal] = (mealCounts[sMeal] || 0) + 1;
+      }
+
+      var item = document.createElement('div');
+      item.className = 'order-row' + (sServed ? ' is-served' : '') + (d.allergy ? ' has-allergy' : '');
+
+      var seatBadge = document.createElement('div');
+      seatBadge.className = 'order-seat';
+      seatBadge.textContent = s;
+
+      var body = document.createElement('div');
+      body.className = 'order-body';
+
+      var primary = document.createElement('div');
+      primary.className = 'order-primary';
+      if (sMeal && sDrink) {
+        primary.innerHTML = escapeHtml(sMeal) + ' <span class="order-drink">· ' + escapeHtml(sDrink) + '</span>';
+      } else if (sMeal) {
+        primary.textContent = sMeal;
+      } else if (sDrink) {
+        primary.textContent = sDrink;
+      } else {
+        primary.innerHTML = '<span class="order-drink">No meal or drink selected</span>';
+      }
+      body.appendChild(primary);
+
+      var meta = document.createElement('div');
+      meta.className = 'order-meta';
+      meta.innerHTML = '<span>' + escapeHtml(d.name || 'Guest') + '</span>' +
+        (d.tier ? '<span class="order-tier">' + escapeHtml(d.tier) + '</span>' : '') +
+        (d.allergy && !d.note ? '<span class="order-note allergy-note" style="margin-top:0">⚠️ Remarks</span>' : '');
+      body.appendChild(meta);
+
+      if (d.note) {
+        var noteEl = document.createElement('div');
+        noteEl.className = 'order-note' + (d.allergy ? ' allergy-note' : '');
+        noteEl.textContent = (d.allergy ? '⚠️ ' : '') + d.note;
+        body.appendChild(noteEl);
+      }
+
+      var sBtn = document.createElement('button');
+      sBtn.type = 'button';
+      sBtn.className = 'serve-btn' + (sServed ? ' done' : '');
+      sBtn.textContent = sServed ? '✓ Served' : 'Serve';
+      sBtn.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        toggleServedQuick(s);
+      });
+
+      item.appendChild(seatBadge);
+      item.appendChild(body);
+      item.appendChild(sBtn);
+      item.addEventListener('click', function () { openSeat(s); });
+      return item;
+    });
+
+    $('galley').replaceChildren.apply($('galley'), rowNodes);
+    $('galleyEmpty').style.display = rows.length ? 'none' : '';
+
+    var parts = [(activeMealService === 2 ? '2nd Meal · ' : '1st Meal · ') + rows.length + ' / ' + ALL_SEATS.length];
+    if (servedCount > 0) parts.push(servedCount + ' served');
+    if (allergyCount > 0) parts.push(allergyCount + (allergyCount === 1 ? ' remark' : ' remarks'));
+    $('galleyStats').textContent = parts.join(' · ');
+
+    var pendingMealsTotal = 0;
+    var mealKeys = Object.keys(mealCounts).sort(function (a, b) { return mealCounts[b] - mealCounts[a]; });
+    var tallyNodes = mealKeys.map(function (mealName) {
+      pendingMealsTotal += mealCounts[mealName];
+      var row = document.createElement('div');
+      row.className = 'tally-item';
+      row.innerHTML = '<span>' + escapeHtml(mealName) + '</span><span class="tally-qty">× ' + mealCounts[mealName] + '</span>';
+      return row;
+    });
+    $('mealTally').replaceChildren.apply($('mealTally'), tallyNodes);
+    $('mealTally').classList.toggle('hidden', tallyNodes.length === 0);
+    $('tallyEmpty').classList.toggle('hidden', tallyNodes.length > 0);
+
+    $('tabOrdersBtn').textContent = rows.length ? ('Orders (' + rows.length + ')') : 'Orders';
+    $('tabTallyBtn').textContent = pendingMealsTotal ? ('Meal Count (' + pendingMealsTotal + ')') : 'Meal Count';
+  }
+
+  function toggleServedQuick(seatNo) {
+    var prev = isActiveSeat(seats[seatNo]) ? seats[seatNo] : null;
+    if (!prev) return;
+    var single = {};
+    var patch = activeMealService === 2
+      ? { served2: !prev.served2, ts: Date.now() }
+      : { served: !prev.served, ts: Date.now() };
+    single[seatNo] = Object.assign({}, prev, patch);
+    mergeSnapshot({ clearedAllAt: 0, seats: single });
+  }
+
+  // ---------- Suite Order Modal (Supports 1st & 2nd Meal ULH) ----------
   var dlg = $('dlg');
+
+  function renderChoiceButtons(containerId, items, labelMap, selectedVal, onPick) {
+    var container = $(containerId);
+    var btns = items.filter(Boolean).map(function (item) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'choice-btn' + (selectedVal === item ? ' selected' : '');
+      b.textContent = (labelMap && labelMap[item]) ? labelMap[item] : item;
+      b.addEventListener('click', function () {
+        onPick(selectedVal === item ? '' : item);
+      });
+      return b;
+    });
+    container.replaceChildren.apply(container, btns);
+  }
+
+  function setModalMealService(svc) {
+    modalMealSvc = svc === 2 ? 2 : 1;
+    $('dlgSvc1Btn').classList.toggle('active', modalMealSvc === 1);
+    $('dlgSvc1Btn').setAttribute('aria-selected', String(modalMealSvc === 1));
+    $('dlgSvc2Btn').classList.toggle('active', modalMealSvc === 2);
+    $('dlgSvc2Btn').setAttribute('aria-selected', String(modalMealSvc === 2));
+    refreshModalChoices();
+  }
+  $('dlgSvc1Btn').addEventListener('click', function () { setModalMealService(1); });
+  $('dlgSvc2Btn').addEventListener('click', function () { setModalMealService(2); });
+
+  function refreshModalChoices() {
+    renderChoiceButtons('tierChoices', TIERS, null, pickedTier, function (val) {
+      pickedTier = val;
+      refreshModalChoices();
+    });
+    var curMeal = modalMealSvc === 2 ? pickedMeal2 : pickedMeal1;
+    var curDrink = modalMealSvc === 2 ? pickedDrink2 : pickedDrink1;
+    renderChoiceButtons('mealChoices', getMenuForSvc(modalMealSvc), null, curMeal, function (val) {
+      if (modalMealSvc === 2) pickedMeal2 = val; else pickedMeal1 = val;
+      refreshModalChoices();
+    });
+    renderChoiceButtons('drinkChoices', DRINKS, null, curDrink, function (val) {
+      if (modalMealSvc === 2) pickedDrink2 = val; else pickedDrink1 = val;
+      refreshModalChoices();
+    });
+  }
+
   function openSeat(no) {
     currentSeat = no;
-    var d = seats[no] || {};
+    var lopa = getLopa();
+    var c = no.slice(-1);
+    var d = isActiveSeat(seats[no]) ? seats[no] : {};
     $('dlgTitle').textContent = 'Seat ' + no + (d.name ? ' — ' + d.name : '');
-    $('fName').value = d.name || ''; $('fMeal').value = d.meal || ''; $('fDrink').value = d.drink || '';
-    $('fNote').value = d.note || ''; $('fAllergy').checked = !!d.allergy;
+    $('dlgZoneHint').textContent = lopa.code + ' · ' + ((c === 'A' || c === 'K') ? 'Window' : 'Center');
+    $('fName').value = d.name || '';
+    pickedTier = d.tier || '';
+    pickedMeal1 = d.meal || '';
+    pickedDrink1 = d.drink || '';
+    pickedMeal2 = d.meal2 || '';
+    pickedDrink2 = d.drink2 || '';
+    $('fNote').value = d.note || '';
+    $('fAllergy').checked = Boolean(d.allergy);
+    setModalMealService(activeMealService);
     dlg.showModal();
-    setTimeout(function () { $('fName').focus(); }, 50);
   }
-  function collect(served) {
-    var prev = seats[currentSeat] || {};
-    return { name: $('fName').value.trim().toUpperCase(), meal: $('fMeal').value, drink: $('fDrink').value, note: $('fNote').value.trim(), allergy: $('fAllergy').checked, served: served !== undefined ? served : !!prev.served };
+
+  function collectSeat(servedOverride) {
+    var prev = isActiveSeat(seats[currentSeat]) ? seats[currentSeat] : {};
+    var rec = {
+      name: $('fName').value.trim().toUpperCase(),
+      tier: pickedTier,
+      meal: pickedMeal1,
+      drink: pickedDrink1,
+      meal2: pickedMeal2,
+      drink2: pickedDrink2,
+      note: $('fNote').value.trim(),
+      allergy: $('fAllergy').checked,
+      served: (servedOverride !== undefined && modalMealSvc === 1) ? servedOverride : Boolean(prev.served),
+      served2: (servedOverride !== undefined && modalMealSvc === 2) ? servedOverride : Boolean(prev.served2),
+      cleared: false,
+      ts: Date.now()
+    };
+    if (!isActiveSeat(rec)) rec.cleared = true;
+    return rec;
   }
+
   $('saveBtn').addEventListener('click', function () {
-    var d = collect();
-    sendOp({ kind: 'seat', seat: currentSeat, data: d.name || d.meal || d.drink ? d : null, desc: 'saved ' + currentSeat + (d.name ? ' (' + d.name + ')' : '') });
+    var single = {};
+    single[currentSeat] = collectSeat();
+    mergeSnapshot({ clearedAllAt: 0, seats: single });
     dlg.close();
   });
+
   $('servedBtn').addEventListener('click', function () {
-    var d = collect(true);
-    sendOp({ kind: 'seat', seat: currentSeat, data: d, desc: 'marked ' + currentSeat + ' served' });
+    var rec = collectSeat(true);
+    rec.cleared = false;
+    var single = {};
+    single[currentSeat] = rec;
+    mergeSnapshot({ clearedAllAt: 0, seats: single });
     dlg.close();
   });
+
   $('clearSeatBtn').addEventListener('click', function () {
-    sendOp({ kind: 'seat', seat: currentSeat, data: null, desc: 'cleared ' + currentSeat });
+    var single = {};
+    single[currentSeat] = { name: '', tier: '', meal: '', drink: '', meal2: '', drink2: '', note: '', allergy: false, served: false, served2: false, cleared: true, ts: Date.now() };
+    mergeSnapshot({ clearedAllAt: 0, seats: single });
     dlg.close();
   });
+
   $('cancelBtn').addEventListener('click', function () { dlg.close(); });
 
-  $('manifestBtn').addEventListener('click', function () {
-    var sample = {
-      '1A': { name: 'TAN, MEI LING', meal: 'Grilled salmon', drink: 'White wine', note: '', allergy: false, served: false },
-      '1K': { name: 'SMITH, SARAH', meal: 'Beef rendang', drink: 'Champagne', note: '', allergy: false, served: false },
-      '2A': { name: 'AHMAD, RIZAL', meal: 'Chicken rice', drink: 'Orange juice', note: 'No nuts anywhere near this seat', allergy: true, served: false },
-      '3C': { name: 'KUMAR, PRIYA', meal: 'Vegetarian pasta', drink: 'Sparkling water', note: '', allergy: false, served: false },
-      '4B': { name: 'WONG, DAVID', meal: 'Beef rendang', drink: 'Red wine', note: '', allergy: false, served: false },
-      '5K': { name: 'LEE, JI WOO', meal: 'Grilled salmon', drink: 'Teh tarik', note: '', allergy: false, served: false }
-    };
-    sendOp({ kind: 'manifest', seats: sample, desc: 'loaded sample manifest (6 pax)' });
-  });
-  $('clearBtn').addEventListener('click', function () { sendOp({ kind: 'clear', desc: 'cleared all seats' }); });
+  // Dynamic Sample & Full Manifest loaders (adapts to any selected Cathay aircraft LOPA!)
+  var PAX_POOL = [
+    // Hong Kong
+    'WONG, KA YAN', 'CHAN, RACHEL', 'CHEUNG, ARTHUR', 'LAM, MEI LING', 'LAU, CHUN KIT',
+    'LEUNG, WING SZE', 'HO, STEPHANIE', 'NG, MARCUS', 'YIP, SOPHY', 'TSANG, DANIEL',
+    'KWOK, EVELYN', 'IP, WING HANG', 'MA, KA HO', 'TAM, MAN YEE', 'FUNG, DEREK',
+    'CHENG, WING YAN', 'LI, KA CHUN', 'LO, SHARON',
+    // Western
+    'SMITH, OLIVER', 'BROWN, EMILY', 'MULLER, HANS', 'THOMPSON, JAMES', 'TAYLOR, SOPHIE',
+    'WILSON, DAVID', 'DAVIES, CLAIRE', 'MILLER, ROBERT', 'ANDERSON, LUCY', 'CLARKE, BENJAMIN',
+    'HARRIS, HANNAH', 'WHITE, MATTHEW', 'MARTIN, CHARLOTTE', 'WRIGHT, THOMAS', 'WALKER, GRACE',
+    'EVANS, GEORGE', 'HALL, AMELIA', 'LEWIS, HARRY',
+    // Indian
+    'SHARMA, PRIYA', 'PATEL, ARJUN', 'NAIR, DEEPA', 'KUMAR, ROHAN', 'SINGH, HARPREET',
+    'GUPTA, ANANYA', 'MEHTA, VIKRAM', 'RAO, KAVYA', 'JOSHI, ADITYA', 'IYER, MEERA',
+    'VERMA, SIDDHARTH', 'DESAI, NEHA', 'KAPOOR, KABIR', 'CHOPRA, RHEA', 'MENON, KARTHIK',
+    'BOSE, ARYAMAN', 'MALHOTRA, TARA'
+  ];
 
-  buildMap();
-  log('Page loaded on ' + deviceName + '. Host or join a session to begin.');
+  function buildDemoLoad(maxCount) {
+    var now = Date.now();
+    var targetSeats = maxCount >= ALL_SEATS.length
+      ? ALL_SEATS.slice()
+      : ALL_SEATS.filter(function (_s, idx) {
+          var step = Math.max(1, Math.floor(ALL_SEATS.length / maxCount));
+          return idx % step === 0;
+        }).slice(0, maxCount);
+
+    var out = {};
+    targetSeats.forEach(function (s, i) {
+      var tierPick = i % 7 === 0 ? 'DM' : (i % 4 === 0 ? 'GO' : (i % 3 === 0 ? 'SL' : (i % 5 === 0 ? 'GR' : '')));
+      var isAllergy = i === 3;
+      out[s] = {
+        name: PAX_POOL[i % PAX_POOL.length],
+        tier: tierPick,
+        meal: MEALS[(i % 5) + 1],
+        drink: DRINKS[(i % 8) + 1],
+        meal2: MEALS_2[(i % 5) + 1],
+        drink2: DRINKS[(i % 2 === 0 ? 9 : 10)],
+        note: isAllergy ? 'Severe peanut & tree-nut allergy' : (i === 0 ? 'Greet by Purser' : (i === 6 ? 'Dine on demand' : '')),
+        allergy: isAllergy,
+        served: false,
+        served2: false,
+        cleared: false,
+        ts: now
+      };
+    });
+    mergeSnapshot({ clearedAllAt: Math.max(0, now - 1000), seats: out });
+  }
+
+  $('manifestSampleBtn').addEventListener('click', function () {
+    buildDemoLoad(Math.min(12, ALL_SEATS.length));
+  });
+  $('manifestFullBtn').addEventListener('click', function () {
+    buildDemoLoad(ALL_SEATS.length);
+  });
+
+  $('clearBtn').addEventListener('click', function () {
+    // Save a recovery snapshot before clearing so crew can undo an accidental Clear in 1 tap
+    saveRecoverySnapshot();
+    seats = {};
+    clearedAllAt = 0;
+    crewSyncTimes = { purser: '', crew1: '', crew2: '' };
+    saveLocalState();
+    buildMap();
+    showBanner($('syncBanner'), 'Cleared locally. Tap "Backup" anytime to restore previous snapshot.');
+  });
+
+  // Backup & Recovery Modal actions
+  var backupDlg = $('backupDlg');
+  $('backupBtn').addEventListener('click', function () {
+    $('backupStatus').classList.add('hidden');
+    backupDlg.showModal();
+  });
+  $('backupCloseBtn').addEventListener('click', function () { backupDlg.close(); });
+
+  $('undoSnapshotBtn').addEventListener('click', async function () {
+    var prev = null;
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY + '_prev');
+      if (raw) prev = JSON.parse(raw);
+    } catch (e) {}
+    if (!prev) prev = await idbGet('previous');
+    if (!prev || !prev.seats) {
+      showBanner($('backupStatus'), 'No previous snapshot saved yet.');
+      return;
+    }
+    applyLoadedRecord(prev);
+    saveLocalState();
+    setRole(role);
+    buildMap();
+    showBanner($('backupStatus'), '✓ Restored ' + activeSeatCount() + ' seat(s) from previous snapshot.');
+  });
+
+  $('exportBackupBtn').addEventListener('click', function () {
+    var blob = new Blob([JSON.stringify(makeStateRecord(), null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    var stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
+    a.href = url;
+    a.download = 'cathay-' + aircraftCode.toLowerCase() + '-backup-' + stamp + '.json';
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+    showBanner($('backupStatus'), '✓ Backup file saved to device.');
+  });
+
+  $('importBackupBtn').addEventListener('click', function () { $('importBackupFile').click(); });
+  $('importBackupFile').addEventListener('change', async function (ev) {
+    var file = ev.target.files && ev.target.files[0];
+    if (!file) return;
+    try {
+      var text = await file.text();
+      var parsed = JSON.parse(text);
+      if (!parsed || typeof parsed.seats !== 'object') throw new Error('Invalid backup file');
+      saveRecoverySnapshot();
+      applyLoadedRecord(parsed);
+      saveLocalState();
+      setRole(role);
+      buildMap();
+      showBanner($('backupStatus'), '✓ Restored ' + activeSeatCount() + ' seat(s) from backup file.');
+    } catch (e) {
+      showBanner($('backupStatus'), 'Could not load backup file: ' + e.message);
+    } finally {
+      ev.target.value = '';
+    }
+  });
+
+  // ---------- Compact Delta Compression & Fountain QR Codec ----------
+  function bytesToBase64Url(bytes) {
+    var bin = '';
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function base64UrlToBytes(b64) {
+    var std = b64.replace(/-/g, '+').replace(/_/g, '/');
+    while (std.length % 4) std += '=';
+    var bin = atob(std);
+    var out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function packCompactState() {
+    var packedSeats = {};
+    var minTs = 0;
+    for (var k in seats) {
+      if (!VALID_SEATS.has(k) || !seats[k]) continue;
+      var t = Number(seats[k].ts) || 0;
+      if (t > clearedAllAt && (minTs === 0 || t < minTs)) minTs = t;
+    }
+    var baseSec = minTs > 0 ? Math.floor(minTs / 1000) : 0;
+
+    for (var s in seats) {
+      if (!VALID_SEATS.has(s)) continue;
+      var d = seats[s];
+      if (!d || (Number(d.ts) || 0) <= clearedAllAt) continue;
+      var mIdx = MEALS.indexOf(d.meal || '');
+      var dIdx = DRINKS.indexOf(d.drink || '');
+      var tIdx = TIERS.indexOf(d.tier || '');
+      var flags = (d.allergy ? 1 : 0) | (d.served ? 2 : 0) | (d.cleared ? 4 : 0) | (d.served2 ? 8 : 0);
+      // Use Math.ceil so packed timestamps never round down below clearedAllAt!
+      var deltaDeci = baseSec > 0 ? Math.max(1, Math.ceil(((Number(d.ts) || 0) - baseSec * 1000) / 100)) : 1;
+      var entry = [
+        d.name || '',
+        mIdx >= 0 ? mIdx : (d.meal || ''),
+        dIdx >= 0 ? dIdx : (d.drink || ''),
+        d.note || '',
+        flags,
+        deltaDeci,
+        tIdx >= 0 ? tIdx : (d.tier || '')
+      ];
+      if (d.meal2 || d.drink2) {
+        var m2Idx = MEALS_2.indexOf(d.meal2 || '');
+        var d2Idx = DRINKS.indexOf(d.drink2 || '');
+        entry.push(m2Idx >= 0 ? m2Idx : (d.meal2 || ''));
+        entry.push(d2Idx >= 0 ? d2Idx : (d.drink2 || ''));
+      }
+      packedSeats[s] = entry;
+    }
+    var safeClear = (baseSec > 0 && clearedAllAt >= baseSec * 1000) ? (baseSec * 1000) : clearedAllAt;
+    return { v: 5, a: aircraftCode, r: role, f: ROLE_LABELS[role], b: baseSec, c: safeClear, s: packedSeats };
+  }
+
+  function unpackCompactState(obj) {
+    if (!obj || (obj.v !== 1 && obj.v !== 2 && obj.v !== 3 && obj.v !== 4 && obj.v !== 5) || typeof obj.s !== 'object') {
+      throw new Error('That QR code is not from this Cabin service seat chart.');
+    }
+    var targetAircraft = (obj.a && FLEET_LOPAS[obj.a]) ? obj.a : aircraftCode;
+    var baseMs = (obj.v >= 2) ? (Number(obj.b) || 0) * 1000 : 0;
+    var unpackedSeats = {};
+    for (var s in obj.s) {
+      var arr = obj.s[s];
+      if (!Array.isArray(arr)) continue;
+      var flags = Number(arr[4]) || 0;
+      var tsVal = (obj.v >= 2) ? (baseMs + (Number(arr[5]) || 0) * 100) : (Number(arr[5]) || 0);
+      var tierVal = arr.length > 6
+        ? (typeof arr[6] === 'number' ? (TIERS[arr[6]] || '') : String(arr[6] || ''))
+        : '';
+      var meal2Val = arr.length > 7
+        ? (typeof arr[7] === 'number' ? (MEALS_2[arr[7]] || '') : String(arr[7] || ''))
+        : '';
+      var drink2Val = arr.length > 8
+        ? (typeof arr[8] === 'number' ? (DRINKS[arr[8]] || '') : String(arr[8] || ''))
+        : '';
+      unpackedSeats[s] = {
+        name: String(arr[0] || ''),
+        tier: tierVal,
+        meal: typeof arr[1] === 'number' ? (MEALS[arr[1]] || '') : String(arr[1] || ''),
+        drink: typeof arr[2] === 'number' ? (DRINKS[arr[2]] || '') : String(arr[2] || ''),
+        meal2: meal2Val,
+        drink2: drink2Val,
+        note: String(arr[3] || ''),
+        allergy: Boolean(flags & 1),
+        served: Boolean(flags & 2),
+        cleared: Boolean(flags & 4),
+        served2: Boolean(flags & 8),
+        ts: tsVal
+      };
+    }
+    return {
+      aircraftCode: targetAircraft,
+      fromRole: String(obj.r || ''),
+      fromName: String(obj.f || 'Crew'),
+      clearedAllAt: Number(obj.c) || 0,
+      seats: unpackedSeats
+    };
+  }
+
+  async function compressStateBytes() {
+    var jsonBytes = new TextEncoder().encode(JSON.stringify(packCompactState()));
+    if (typeof CompressionStream === 'function') {
+      try {
+        var cs = new CompressionStream('deflate-raw');
+        var writer = cs.writable.getWriter();
+        writer.write(jsonBytes);
+        writer.close();
+        var comp = new Uint8Array(await new Response(cs.readable).arrayBuffer());
+        return { deflated: true, bytes: comp };
+      } catch (e) {}
+    }
+    return { deflated: false, bytes: jsonBytes };
+  }
+
+  async function decompressStateBytes(bytes, isDeflated) {
+    var rawBytes = bytes;
+    if (isDeflated) {
+      var ds = new DecompressionStream('deflate-raw');
+      var writer = ds.writable.getWriter();
+      writer.write(bytes);
+      writer.close();
+      rawBytes = new Uint8Array(await new Response(ds.readable).arrayBuffer());
+    }
+    var json = new TextDecoder().decode(rawBytes);
+    return unpackCompactState(JSON.parse(json));
+  }
+
+  function renderQrSvgIntoBox(payloadStr) {
+    // Error Correction M (15% glare/moiré recovery) + generous 6-module quiet zone for fast lock-on
+    var ecLevel = payloadStr.length <= 460 ? 'M' : 'L';
+    var svgMarkup = window.QR.toSvgString(payloadStr, { level: ecLevel, margin: 6 });
+    var tpl = document.createElement('template');
+    tpl.innerHTML = svgMarkup;
+    $('qrBox').replaceChildren(tpl.content);
+  }
+
+  function stopFountainDisplay() {
+    if (fountainTimer) {
+      clearInterval(fountainTimer);
+      fountainTimer = null;
+    }
+  }
+
+  async function startQrShowDisplay(titleText, hintText, preferFountain) {
+    stopFountainDisplay();
+    useFountainStream = preferFountain;
+    $('showQrTitle').textContent = titleText;
+    $('showQrHint').textContent = hintText;
+    await rebuildQrPresenter();
+    $('showQrDlg').showModal();
+  }
+
+  async function rebuildQrPresenter() {
+    stopFountainDisplay();
+    var res = await compressStateBytes();
+    var count = activeSeatCount();
+    var prefix = res.deflated ? 'CAB1:' : 'CAB0:';
+
+    // Show 1 crisp static QR for all normal 77J flights; only auto-stream Fountain QR if notes overflow 1 QR (> 980B)
+    if (res.bytes.byteLength <= 980) {
+      var singleToken = prefix + bytesToBase64Url(res.bytes);
+      renderQrSvgIntoBox(singleToken);
+      $('qrFrameInfo').textContent = count + (count === 1 ? ' seat' : ' seats') + ' · Ready to scan';
+      return;
+    }
+
+    var fountain = window.QR.createFountainEncoder(res.bytes, { blockSize: 65 });
+    var renderTick = function () {
+      var pkt = fountain.nextFrame();
+      renderQrSvgIntoBox(pkt.frame);
+      $('qrFrameInfo').textContent = count + ' seats · Multi-frame sync (' + fountain.totalBlocks + ' parts)';
+    };
+    renderTick();
+    if (fountain.totalBlocks > 1) {
+      fountainTimer = setInterval(renderTick, 250);
+    }
+  }
+
+  $('showQrCloseBtn').addEventListener('click', function () { $('showQrDlg').close(); });
+  $('showQrDlg').addEventListener('close', stopFountainDisplay);
+
+  $('guideBtn').addEventListener('click', function () { $('guideDlg').showModal(); });
+  $('guideCloseBtn').addEventListener('click', function () { $('guideDlg').close(); });
+
+  $('sendOrdersBtn').addEventListener('click', function () {
+    startQrShowDisplay(
+      'Send Orders',
+      'Ask the other device to tap Receive Orders and scan this QR code.',
+      false
+    );
+  });
+
+  $('receiveOrdersBtn').addEventListener('click', function () {
+    openScannerModal(
+      'Receive Orders',
+      'Point at the other device\'s Send Orders QR code. Closes automatically once synced.',
+      false
+    );
+  });
+
+  // ---------- QR Scanner & Fountain Decoder (ZXing-WASM C++20 engine + jsQR fallback) ----------
+  var fountainDecoder = window.QR.createFountainDecoder();
+  var zxingReady = false;
+  var scanRafId = null;
+  var scanActive = false;
+  var scanFacingMode = 'environment';
+  var scanZoom = 1;
+  var torchOn = false;
+  var lockFlashTimer = null;
+
+  if (window.ZXingWASM && typeof window.ZXingWASM.prepareZXingModule === 'function') {
+    try {
+      window.ZXingWASM.prepareZXingModule({
+        overrides: {
+          locateFile: function (file) {
+            return file.endsWith('.wasm') ? '/zxing_reader.wasm' : ('/' + file);
+          }
+        },
+        fireImmediately: true
+      }).then(function () {
+        zxingReady = true;
+      }).catch(function () {
+        zxingReady = false;
+      });
+    } catch (e) {}
+  }
+
+  function flashScannerLock() {
+    var wrap = $('videoWrap');
+    wrap.classList.add('locked');
+    clearTimeout(lockFlashTimer);
+    lockFlashTimer = setTimeout(function () { wrap.classList.remove('locked'); }, 350);
+    if (navigator.vibrate) { try { navigator.vibrate(20); } catch (e) {} }
+  }
+
+  function updateFountainBar(pct, labelText) {
+    var wrap = $('progressWrap');
+    if (pct === null) {
+      wrap.classList.add('hidden');
+      return;
+    }
+    wrap.classList.remove('hidden');
+    var rounded = Math.round(pct * 100);
+    $('fountainProgress').value = rounded;
+    $('fountainProgressPct').textContent = rounded + '%';
+    if (labelText) $('fountainProgressLabel').textContent = labelText;
+  }
+
+  async function applyDecodedSnapshot(snapshot) {
+    stopScanner();
+    var changed = mergeSnapshot(snapshot);
+    lastSyncTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    saveLocalState();
+    renderCheckinPills();
+    playChime();
+
+    var msg = changed > 0
+      ? '✓ Synced ' + changed + (changed === 1 ? ' seat update.' : ' seat updates.')
+      : '✓ Synced (already up to date).';
+
+    showBanner($('syncBanner'), msg);
+    if ($('scanQrDlg').open) $('scanQrDlg').close();
+  }
+
+  async function processScannedString(rawStr) {
+    $('scanErr').textContent = '';
+    var str = String(rawStr || '').trim();
+    if (!str) return;
+
+    var fRes = fountainDecoder.pushFrame(str);
+    if (fRes.isFountain) {
+      if (fRes.msgId === lastCompletedMsgId && fRes.alreadyComplete) return;
+      flashScannerLock();
+      updateFountainBar(
+        fRes.progress,
+        'Locked! Hold steady (' + fRes.rank + ' / ' + fRes.totalBlocks + ')…'
+      );
+      if (fRes.done && !fRes.alreadyComplete) {
+        lastCompletedMsgId = fRes.msgId;
+        var snap = await decompressStateBytes(fRes.bytes, true);
+        await applyDecodedSnapshot(snap);
+      }
+      return;
+    }
+
+    var hashIdx = str.indexOf('#sync=');
+    if (hashIdx !== -1) str = decodeURIComponent(str.slice(hashIdx + 6));
+    else if (str.indexOf('sync=') === 0) str = decodeURIComponent(str.slice(5));
+
+    if (str.indexOf('CAB1:') === 0) {
+      var tokenId1 = str.slice(0, 28);
+      if (keepScannerOpen && tokenId1 === lastCompletedMsgId) return;
+      lastCompletedMsgId = tokenId1;
+      var snap1 = await decompressStateBytes(base64UrlToBytes(str.slice(5)), true);
+      await applyDecodedSnapshot(snap1);
+    } else if (str.indexOf('CAB0:') === 0) {
+      var tokenId0 = str.slice(0, 28);
+      if (keepScannerOpen && tokenId0 === lastCompletedMsgId) return;
+      lastCompletedMsgId = tokenId0;
+      var snap0 = await decompressStateBytes(base64UrlToBytes(str.slice(5)), false);
+      await applyDecodedSnapshot(snap0);
+    } else {
+      throw new Error('Unrecognized QR code.');
+    }
+  }
+
+  function stopScanner() {
+    scanActive = false;
+    if (scanRafId) { cancelAnimationFrame(scanRafId); scanRafId = null; }
+    if (scanTimer) { clearInterval(scanTimer); scanTimer = null; }
+    if (scanStream) {
+      scanStream.getTracks().forEach(function (t) { t.stop(); });
+      scanStream = null;
+    }
+    torchOn = false;
+    $('qrVideo').srcObject = null;
+    $('qrVideo').style.transform = '';
+    $('videoWrap').classList.add('hidden');
+    $('videoWrap').classList.remove('locked');
+    $('scanControls').classList.add('hidden');
+    $('torchBtn').classList.add('hidden');
+    $('torchBtn').classList.remove('active');
+    updateFountainBar(null);
+  }
+
+  function grabCanvasImageData(sourceEl, sx, sy, sw, sh, outW, outH) {
+    var canvas = $('qrScanCanvas');
+    canvas.width = outW;
+    canvas.height = outH;
+    var ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(sourceEl, sx, sy, sw, sh, 0, 0, outW, outH);
+    return ctx.getImageData(0, 0, outW, outH);
+  }
+
+  async function decodeImageData(imgData) {
+    // Primary engine: C++20 ZXing-WASM (handles glare, tilt, LCD moiré, and dense 45-seat QRs!)
+    if (window.ZXingWASM && typeof window.ZXingWASM.readBarcodes === 'function') {
+      try {
+        var results = await window.ZXingWASM.readBarcodes(imgData, {
+          formats: ['QRCode'],
+          tryHarder: true,
+          tryRotate: true,
+          tryDownscale: true,
+          tryInvert: false,
+          maxNumberOfSymbols: 1
+        });
+        if (results && results.length && results[0].text) return results[0].text;
+      } catch (e) {}
+    }
+    // Fallback engine: pure-JS jsQR
+    if (typeof window.jsQR === 'function') {
+      var res = window.jsQR(imgData.data, imgData.width, imgData.height, { inversionAttempts: 'dontInvert' });
+      if (res && res.data) return res.data;
+    }
+    return null;
+  }
+
+  async function detectQrFromVideo(sourceEl, width, height, detector) {
+    if (width <= 0 || height <= 0) return null;
+    // Match 100% of the visible square viewfinder (never chop off the white quiet zone!)
+    var fullSide = Math.min(width, height);
+    var cropSide = scanZoom > 1 ? Math.round(fullSide * 0.65) : fullSide;
+    var cx = Math.round((width - cropSide) / 2);
+    var cy = Math.round((height - cropSide) / 2);
+    var outSide = Math.min(800, cropSide);
+    var imgData = grabCanvasImageData(sourceEl, cx, cy, cropSide, cropSide, outSide, outSide);
+
+    var hit = await decodeImageData(imgData);
+    if (hit) return hit;
+
+    // Secondary hardware BarcodeDetector pass (Chrome/Android)
+    if (detector) {
+      try {
+        var hits = await detector.detect(sourceEl);
+        if (hits && hits.length && hits[0].rawValue) return hits[0].rawValue;
+      } catch (e) {}
+    }
+    return null;
+  }
+
+  async function detectQrFromPhoto(bmp, detector) {
+    var W = bmp.width, H = bmp.height;
+    if (W <= 0 || H <= 0) return null;
+    // Pass 1: Full photo at high-res through ZXing-WASM (which does internal multi-scale + rotation)
+    var sc1 = Math.min(1, 1600 / Math.max(W, H));
+    var hit = await decodeImageData(grabCanvasImageData(bmp, 0, 0, W, H, Math.round(W * sc1), Math.round(H * sc1)));
+    if (hit) return hit;
+
+    // Pass 2: Center 65% zoom crop
+    var cw = Math.round(W * 0.65), ch = Math.round(H * 0.65);
+    var cx = Math.round((W - cw) / 2), cy = Math.round((H - ch) / 2);
+    var sc2 = Math.min(1, 1200 / Math.max(cw, ch));
+    hit = await decodeImageData(grabCanvasImageData(bmp, cx, cy, cw, ch, Math.round(cw * sc2), Math.round(ch * sc2)));
+    if (hit) return hit;
+
+    if (detector) {
+      try {
+        var hits = await detector.detect(bmp);
+        if (hits && hits.length && hits[0].rawValue) return hits[0].rawValue;
+      } catch (e) {}
+    }
+    return null;
+  }
+
+  function applyCameraZoom(level) {
+    scanZoom = level;
+    $('zoom1Btn').classList.toggle('active', level === 1);
+    $('zoom2Btn').classList.toggle('active', level > 1);
+    var track = scanStream && scanStream.getVideoTracks && scanStream.getVideoTracks()[0];
+    var usedHardware = false;
+    if (track && track.getCapabilities && track.applyConstraints) {
+      try {
+        var caps = track.getCapabilities();
+        if (caps && caps.zoom) {
+          var target = Math.min(caps.zoom.max, Math.max(caps.zoom.min, level));
+          track.applyConstraints({ advanced: [{ zoom: target }] }).catch(function () {});
+          usedHardware = true;
+        }
+      } catch (e) {}
+    }
+    $('qrVideo').style.transform = (!usedHardware && level > 1) ? ('scale(' + level + ')') : '';
+  }
+
+  async function startLiveCameraStream() {
+    stopScanner();
+    scanStream = await navigator.mediaDevices.getUserMedia({
+      video: {
+        facingMode: { ideal: scanFacingMode },
+        width: { ideal: 1280 },
+        height: { ideal: 720 }
+      },
+      audio: false
+    });
+    // Enable continuous autofocus & detect torch capability when supported
+    var track = scanStream.getVideoTracks && scanStream.getVideoTracks()[0];
+    if (track && track.getCapabilities && track.applyConstraints) {
+      try {
+        var caps = track.getCapabilities();
+        if (caps && Array.isArray(caps.focusMode) && caps.focusMode.indexOf('continuous') !== -1) {
+          track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(function () {});
+        }
+        if (caps && caps.torch) $('torchBtn').classList.remove('hidden');
+      } catch (e) {}
+    }
+
+    // IMPORTANT for iOS Safari: make #videoWrap visible BEFORE calling video.play()!
+    $('videoWrap').classList.remove('hidden');
+    $('scanControls').classList.remove('hidden');
+    applyCameraZoom(scanZoom);
+
+    var video = $('qrVideo');
+    video.setAttribute('playsinline', '');
+    video.setAttribute('webkit-playsinline', '');
+    video.muted = true;
+    video.srcObject = scanStream;
+    try { await video.play(); } catch (playErr) {}
+
+    var detector = ('BarcodeDetector' in window)
+      ? new window.BarcodeDetector({ formats: ['qr_code'] })
+      : null;
+
+    scanActive = true;
+    $('scanQrHint').textContent = 'Hold QR inside the frame.';
+    var loopScan = async function () {
+      if (!scanActive) return;
+      if (video.readyState >= 2) {
+        try {
+          var hit = await detectQrFromVideo(video, video.videoWidth, video.videoHeight, detector);
+          if (hit && scanActive) await processScannedString(hit);
+        } catch (err) {
+          $('scanErr').textContent = err.message;
+        }
+      }
+      if (scanActive) {
+        scanRafId = requestAnimationFrame(loopScan);
+      }
+    };
+    scanRafId = requestAnimationFrame(loopScan);
+  }
+
+  $('zoom1Btn').addEventListener('click', function () { applyCameraZoom(1); });
+  $('zoom2Btn').addEventListener('click', function () { applyCameraZoom(2); });
+  $('flipCamBtn').addEventListener('click', async function () {
+    scanFacingMode = scanFacingMode === 'environment' ? 'user' : 'environment';
+    try { await startLiveCameraStream(); } catch (e) { $('scanErr').textContent = 'Could not switch camera.'; }
+  });
+  $('torchBtn').addEventListener('click', function () {
+    var track = scanStream && scanStream.getVideoTracks && scanStream.getVideoTracks()[0];
+    if (!track || !track.applyConstraints) return;
+    torchOn = !torchOn;
+    $('torchBtn').classList.toggle('active', torchOn);
+    track.applyConstraints({ advanced: [{ torch: torchOn }] }).catch(function () {});
+  });
+
+  async function openScannerModal(titleText, hintText, continuousKiosk) {
+    stopScanner();
+    fountainDecoder.reset();
+    lastCompletedMsgId = '';
+    keepScannerOpen = Boolean(continuousKiosk);
+
+    $('scanQrTitle').textContent = titleText;
+    $('scanQrHint').textContent = hintText;
+    $('scanErr').textContent = '';
+    $('scanBanner').classList.add('hidden');
+    $('photoScanBtn').classList.add('hidden');
+    $('scanQrDlg').showModal();
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      $('photoScanBtn').classList.remove('hidden');
+      return;
+    }
+
+    try {
+      await startLiveCameraStream();
+    } catch (err) {
+      stopScanner();
+      $('scanErr').textContent = 'Camera permission needed to scan QR.';
+      $('photoScanBtn').classList.remove('hidden');
+    }
+  }
+
+  $('photoScanBtn').addEventListener('click', function () { $('qrFileInput').click(); });
+
+  $('qrFileInput').addEventListener('change', async function (ev) {
+    $('scanErr').textContent = '';
+    var file = ev.target.files && ev.target.files[0];
+    if (!file) return;
+    try {
+      var bmp = await createImageBitmap(file);
+      var detector = ('BarcodeDetector' in window)
+        ? new window.BarcodeDetector({ formats: ['qr_code'] })
+        : null;
+      var hit = await detectQrFromPhoto(bmp, detector);
+      if (bmp.close) bmp.close();
+      if (!hit) throw new Error('Could not read the QR code. Move closer to the QR square and avoid screen glare.');
+      await processScannedString(hit);
+      if (!scanStream && !$('progressWrap').classList.contains('hidden')) {
+        $('scanErr').textContent = 'Tip: Select "📷 Single QR" on the sending screen to scan in 1 photo (or open the HTTPS link for live video scanning).';
+      }
+    } catch (err) {
+      $('scanErr').textContent = err.message;
+    } finally {
+      ev.target.value = '';
+    }
+  });
+
+  $('copyMyStateBtn').addEventListener('click', async function () {
+    var res = await compressStateBytes();
+    var token = (res.deflated ? 'CAB1:' : 'CAB0:') + bytesToBase64Url(res.bytes);
+    try {
+      await navigator.clipboard.writeText(token);
+      showBanner($('scanBanner'), '✓ Copied — paste it into the box on the other screen.');
+    } catch (e) {
+      $('pasteSyncInput').value = token;
+      $('pasteSyncInput').select();
+    }
+  });
+
+  $('applyPasteBtn').addEventListener('click', async function () {
+    var val = $('pasteSyncInput').value.trim();
+    if (!val) return;
+    try {
+      await processScannedString(val);
+      $('pasteSyncInput').value = '';
+    } catch (err) {
+      $('scanErr').textContent = err.message;
+    }
+  });
+
+  $('scanQrCloseBtn').addEventListener('click', function () { $('scanQrDlg').close(); });
+  $('scanQrDlg').addEventListener('close', stopScanner);
+
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    var outside = function (e, dEl) {
+      var r = dEl.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    document.querySelectorAll('dialog[closedby="any"]').forEach(function (dEl) {
+      var pressedOut = false;
+      dEl.addEventListener('pointerdown', function (e) { pressedOut = e.target === dEl && outside(e, dEl); });
+      dEl.addEventListener('pointerup', function (e) { if (pressedOut && e.target === dEl && outside(e, dEl)) dEl.close(); });
+    });
+  }
+
+  // ---------- Wi-Fi Status & Anti-Refresh Guards ----------
+  function updateWifiPill() {
+    var netPill = $('netPill');
+    var connType = (navigator.connection && navigator.connection.type) || '';
+    var nextText, nextClass;
+    if (!navigator.onLine || !serverReachable) {
+      nextText = '🟠 No Wi-Fi (Offline Mode)';
+      nextClass = 'pill off';
+    } else {
+      nextText = connType === 'cellular' ? '🟢 Mobile Data' : '🟢 Wi-Fi Connected';
+      nextClass = 'pill on';
+    }
+    if (netPill.textContent !== nextText) netPill.textContent = nextText;
+    if (netPill.className !== nextClass) netPill.className = nextClass;
+  }
+
+  var touchStartY = 0;
+  document.addEventListener('touchstart', function (e) {
+    if (e.touches && e.touches.length === 1) touchStartY = e.touches[0].clientY;
+  }, { passive: true });
+  document.addEventListener('touchmove', function (e) {
+    if (!e.touches || e.touches.length !== 1) return;
+    var dy = e.touches[0].clientY - touchStartY;
+    var openModal = document.querySelector('dialog[open]');
+    if (openModal) {
+      if (openModal.scrollTop <= 0 && dy > 0 && e.cancelable) e.preventDefault();
+      return;
+    }
+    if (window.scrollY <= 0 && dy > 0 && e.cancelable) e.preventDefault();
+  }, { passive: false });
+
+  window.addEventListener('beforeunload', function (e) {
+    e.preventDefault();
+    e.returnValue = '';
+  });
+
+  async function checkWifiReachability() {
+    if (!navigator.onLine) {
+      serverReachable = false;
+      updateWifiPill();
+      return;
+    }
+    try {
+      var opts = { method: 'GET', cache: 'no-store' };
+      if (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) opts.signal = AbortSignal.timeout(1800);
+      var res = await fetch('/api/ping?t=' + Date.now(), opts);
+      if (res && res.ok) {
+        var data = await res.json().catch(function () { return { ok: true, hasWifi: true }; });
+        serverReachable = data.hasWifi !== false;
+        if (data.lanHttpsUrl || data.lanHttpUrl) {
+          lanHttpsUrl = data.lanHttpsUrl || '';
+          lanShareBaseUrl = data.lanHttpsUrl || data.lanHttpUrl;
+        }
+      } else {
+        serverReachable = false;
+      }
+    } catch (e) {
+      serverReachable = false;
+    }
+    updateWifiPill();
+  }
+
+  window.addEventListener('online', checkWifiReachability);
+  window.addEventListener('offline', function () { serverReachable = false; updateWifiPill(); });
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') checkWifiReachability();
+  });
+  setInterval(checkWifiReachability, 4000);
+
+  async function checkUrlSyncHash() {
+    if (location.hash && location.hash.indexOf('#sync=') === 0) {
+      var rawHash = location.hash;
+      history.replaceState(null, '', location.pathname + location.search);
+      try { await processScannedString(rawHash); } catch (err) {}
+    }
+  }
+  window.addEventListener('hashchange', checkUrlSyncHash);
+
+  function registerPwa() {
+    if (!('serviceWorker' in navigator)) return;
+    navigator.serviceWorker.register('/sw.js')
+      .then(function () { return navigator.serviceWorker.ready; })
+      .then(function () { $('savePill').textContent = '✓ Ready offline'; })
+      .catch(function () {});
+  }
+
+  // ---------- Startup ----------
+  populateAircraftSelector();
+  loadLocalState();
+  setAircraft(aircraftCode, true);
+  setRole(role);
+  scrollMapToGalleyDefault();
+  restoreFromIndexedDbIfNeeded();
+  updateWifiPill();
+  checkWifiReachability();
+  registerPwa();
+  checkUrlSyncHash();
 })();
 </script>
 </body>

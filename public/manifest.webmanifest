@@ -1,0 +1,18 @@
+{
+  "name": "Cabin service seat chart",
+  "short_name": "Seat Chart",
+  "description": "Offline Business Class (77J Aria Suite) meal & galley QR sync for cabin crew.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#006564",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

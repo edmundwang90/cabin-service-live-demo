@@ -1,72 +1,27 @@
-# Cabin Service Live Demo — WebRTC edition (localhost / Render)
+# Cabin Service — Galley Purser & Cabin Crew Fountain QR Sync
 
-A self-contained demo of the cabin crew offline service app. One device hosts
-a session, other devices join with a 6-digit code, and after pairing all
-passenger and order data syncs **directly between devices over WebRTC** —
-the server only performs the introductions (signalling).
+An offline-first cabin meal & drink service app built around a simple, non-technical **Galley Purser + Cabin Crew** workflow using **Animated Fountain QR Codes** (Luby Transform / GF(2) fountain codes) in pure Safari—**zero internet, zero Wi-Fi router, and zero app install required in flight**.
 
-This matches the real operating model: crew pair their devices on the ground
-while Wi-Fi/data is available; once airborne and the internet is gone, sync
-continues over the local network for the whole flight.
+## Flight Crew Workflow
 
-## What you need
+1. **Select Device Role (top bar):**
+   - **Galley Purser (iPad):** Main screen in the galley showing meal oven tallies, crew check-in status (`Crew 1`, `Crew 2`), and one-tap **`Serve`** buttons.
+   - **Cabin Crew 1 / Cabin Crew 2 (Phones):** Fast tap-only aisle order pad (tap seat → tap meal button → tap drink button → Save).
+2. **Pre-Flight Briefing:** Purser loads the passenger list and taps **`Share Flight List (Show QR)`** → Crew 1 and Crew 2 tap **`Get Flight List (Scan)`** to load the manifest onto their phones before boarding.
+3. **In-Flight Order Taking (Airplane Mode, Wi-Fi Off):** Crew 1 and Crew 2 walk their aisles taking orders completely offline.
+4. **Return to Galley (1-Second Fountain QR Sync):**
+   - Purser taps **`Receive Crew Orders (Scan)`** on the Galley iPad (camera stays open automatically like a boarding-gate scanner).
+   - Crew 1 taps **`Send Orders to Galley (QR)`** and holds their phone screen to the Galley iPad → Fountain QR progress bar fills to `100%` with a confirmation chime, marking **`✓ Crew 1 synced`** and staying open automatically for **Crew 2** right behind them.
 
-- A laptop with **Node.js** (check: `node --version`; if missing, install the
-  LTS from https://nodejs.org)
-- A second device (iPhone/iPad/phone) — for local testing, on the same Wi-Fi
+## Run Locally
 
-## Run it locally
+```sh
+node server.js
+```
 
-1. Unzip, open Terminal, go into the folder:
+- **Laptop (Galley Purser):** `http://localhost:3000`
+- **iPhone (Cabin Crew 1 / 2):** `http://192.168.x.x:3000`
 
-   ```
-   cd cabin-live-demo-local
-   node server.js
-   ```
+## Deploy on Render (HTTPS)
 
-2. The terminal prints two addresses:
-   - **Laptop:** http://localhost:3000
-   - **Second device:** http://192.168.x.x:3000 (the address shown — same Wi-Fi)
-
-3. Laptop: **Start as Host** → a 6-digit code appears.
-4. Second device: open the address in **Safari**, type the code, tap **Join**.
-5. Watch the status pills: **Transport: WebRTC (direct)** means pairing
-   succeeded and data now flows device-to-device. (If a direct channel cannot
-   open, the demo falls back to relaying through the server and the pill says
-   so — sync still works, but that path needs the server reachable.)
-6. **In-flight test:** after pairing, put the second device in Airplane Mode
-   with Wi-Fi back on and keep working — entries keep syncing, because the
-   WebRTC connection lives on your local network, not the internet.
-
-Stop the server with **Ctrl+C**.
-
-## Deploy it on Render (standing link for remote testers)
-
-The repo includes `package.json` and `render.yaml`, so Render configures
-itself:
-
-1. Push this folder to a GitHub repository.
-2. Render dashboard → **New + → Web Service** → connect the repository →
-   **Create Web Service** (or New + → Blueprint and pick the repo).
-3. Open the `onrender.com` address it gives you. Anyone can now host a
-   session and read the join code to a second person anywhere — pairing uses
-   the internet (fine on the ground), then data syncs peer-to-peer.
-
-Free-tier note: the service sleeps when idle and takes ~30 seconds to wake
-on the first visit.
-
-## How it maps to the real cabin design
-
-| In this demo | In the aircraft |
-|---|---|
-| This server (signalling only) | A relay hosted on the cabin router — or on the ground, since pairing happens before departure |
-| 6-digit join code | Same — or a QR code; both just carry the session identity |
-| WebRTC data channels between devices | Same — the actual in-flight sync |
-| Server relay fallback | Ground-only convenience; not part of the in-flight design |
-
-## Files
-
-- `server.js` — page server + signalling (Node.js, zero dependencies)
-- `public/index.html` — the app: seat map, pop-up passenger dialog, galley
-  list, WebRTC pairing and sync, sync log
-- `render.yaml`, `package.json` — deployment configuration
+Push to GitHub and deploy as a Render Web Service (`render.yaml` included, zero build dependencies). Over `https://`, iPhones get both **offline Safari reloads in Airplane Mode** and **live instant video scanning**.
